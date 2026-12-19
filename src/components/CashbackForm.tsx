@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { Form, Input, InputNumber, Modal, Select } from "antd";
-import { CATEGORIES, type Cashback } from "@/types";
+import { Form, InputNumber, Modal, Select } from "antd";
+import { BANKS, CATEGORIES, type Cashback } from "@/types";
 
 export interface CashbackFormValues {
   bank: string;
@@ -52,8 +52,12 @@ export function CashbackForm({ open, initial, saving, onCancel, onSave }: Cashba
         onFinish={onSave}
         initialValues={{ percent: 1 }}
       >
-        <Form.Item name="bank" label="Банк" rules={[{ required: true, message: "Укажите банк" }]}>
-          <Input placeholder="Например, Т-Банк" maxLength={50} />
+        <Form.Item name="bank" label="Банк" rules={[{ required: true, message: "Выберите банк" }]}>
+          <Select
+            placeholder="Выберите банк"
+            options={BANKS.map((bank) => ({ value: bank, label: bank }))}
+            showSearch
+          />
         </Form.Item>
         <Form.Item
           name="category"
