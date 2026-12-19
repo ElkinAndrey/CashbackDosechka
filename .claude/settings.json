@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(yarn lint*)",
+      "Bash(yarn format*)",
+      "Bash(yarn build)",
+      "Bash(yarn dev)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(npx playwright *)",
+      "Bash(node *)"
+    ]
+  }
+}
