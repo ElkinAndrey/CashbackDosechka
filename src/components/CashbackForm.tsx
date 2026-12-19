@@ -1,0 +1,79 @@
+import { useEffect } from "react";
+import { Form, Input, InputNumber, Modal, Select } from "antd";
+import { CATEGORIES, type Cashback } from "@/types";
+
+export interface CashbackFormValues {
+  bank: string;
+  category: string;
+  percent: number;
+}
+
+interface CashbackFormProps {
+  open: boolean;
+  initial: Cashback | null;
+  saving: boolean;
+  onCancel: () => void;
+  onSave: (values: CashbackFormValues) => void;
+}
+
+export function CashbackForm({ open, initial, saving, onCancel, onSave }: CashbackFormProps) {
+  const [form] = Form.useForm<CashbackFormValues>();
+
+  useEffect(() => {
+    if (!open) return;
+    if (initial) {
+      form.setFieldsValue({
+        bank: initial.bank,
+        category: initial.category,
+        percent: initial.percent,
+      });
+    } else {
+      form.resetFields();
+    }
+  }, [open, initial, form]);
+
+  return (
+    <Modal
+      title={initial ? "Изменить кешбек" : "Новый кешбек"}
+      open={open}
+      onOk={() => {
+        form.submit();
+      }}
+      onCancel={onCancel}
+      okText="Сохранить"
+      cancelText="Отмена"
+      confirmLoading={saving}
+      destroyOnHidden
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        onFinish={onSave}
+        initialValues={{ percent: 1 }}
+      >
+        <Form.Item name="bank" label="Банк" rules={[{ required: true, message: "Укажите банк" }]}>
+          <Input placeholder="Например, Т-Банк" maxLength={50} />
+        </Form.Item>
+        <Form.Item
+          name="category"
+          label="Категория"
+          rules={[{ required: true, message: "Выберите категорию" }]}
+        >
+          <Select
+            placeholder="Выберите категорию"
+            options={CATEGORIES.map((category) => ({ value: category, label: category }))}
+            showSearch
+          />
+        </Form.Item>
+        <Form.Item
+          name="percent"
+          label="Процент кешбека"
+          rules={[{ required: true, message: "Укажите процент" }]}
+        >
+          <InputNumber min={0} max={100} step={0.5} suffix="%" style={{ width: "100%" }} />
+        </Form.Item>
+      </Form>
+    </Modal>
+  );
+}
