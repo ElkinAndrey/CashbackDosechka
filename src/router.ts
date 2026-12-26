@@ -15,6 +15,7 @@ import { BanksPage } from "@/pages/BanksPage";
 import { CategoriesPage } from "@/pages/CategoriesPage";
 import { CashbackListPage } from "@/pages/CashbackListPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { SettingsPage } from "@/pages/SettingsPage";
 import type { CashbackListData, MutationResult, RefItem, RefStore } from "@/types";
 
 async function cashbackListLoader(): Promise<CashbackListData> {
@@ -99,6 +100,7 @@ export const router = createBrowserRouter([
             loader: refLoader("categories"),
             action: refAction("categories"),
           },
+          { path: "/settings", Component: SettingsPage },
           {
             path: "*",
             Component: NotFoundPage,

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Layout, Menu, type MenuProps } from "antd";
-import { AppstoreOutlined, BankOutlined, WalletOutlined } from "@ant-design/icons";
+import { AppstoreOutlined, BankOutlined, SettingOutlined, WalletOutlined } from "@ant-design/icons";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { CONTENT_WIDTH, SIDE_WIDTH } from "@/components/PageHeader";
 import { useViewport } from "@/lib/useViewport";
@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { key: "/", label: "Кешбеки", icon: <WalletOutlined /> },
   { key: "/banks", label: "Банки", icon: <BankOutlined /> },
   { key: "/categories", label: "Категории", icon: <AppstoreOutlined /> },
+  { key: "/settings", label: "Настройки", icon: <SettingOutlined /> },
 ];
 
 const SIDE_NAV_ITEMS: MenuProps["items"] = NAV_ITEMS.map(({ key, label, icon }) => ({
