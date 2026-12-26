@@ -11,6 +11,6 @@ const BANK_ICONS: Record<string, string> = {
 };
 
 /** Фирменный значок банка, пока пользователь не загрузил свою картинку. */
-export function defaultBankIcon(name: string): string | undefined {
-  return BANK_ICONS[name.trim().toLowerCase()];
+export function defaultBankIcon(name?: string): string | undefined {
+  return name === undefined ? undefined : BANK_ICONS[name.trim().toLowerCase()];
 }

@@ -30,6 +30,8 @@ export type RefStore = "banks" | "categories";
 export interface RefItem {
   name: string;
   logo?: Blob;
+  /** Пользователь убрал фирменный значок, который подставляется по названию. */
+  iconOff?: boolean;
 }
 
 /** Данные страницы кешбеков, которые отдаёт её loader. */

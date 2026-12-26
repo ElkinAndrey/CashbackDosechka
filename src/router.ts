@@ -78,7 +78,10 @@ const refAction =
       await renameRef(store, original, name);
     }
     const logo = form.get("logo");
-    await saveRef(store, logo instanceof Blob ? { name, logo } : { name });
+    const item: RefItem = { name };
+    if (logo instanceof Blob) item.logo = logo;
+    if (readText(form, "iconOff") === "true") item.iconOff = true;
+    await saveRef(store, item);
     return { created: original === "" };
   };
 

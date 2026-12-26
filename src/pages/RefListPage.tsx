@@ -149,6 +149,7 @@ export function RefListPage({ items, texts, renderLeading, children }: RefListPa
             intent: "save",
             original: draft?.item?.name ?? "",
             name: item.name,
+            iconOff: item.iconOff ? "true" : "",
           });
           if (item.logo) {
             formData.append("logo", item.logo);

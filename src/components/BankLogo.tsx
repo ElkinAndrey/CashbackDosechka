@@ -7,15 +7,17 @@ interface BankLogoProps {
   /** Название банка: по нему подбирается фирменный значок. */
   name?: string;
   logo?: Blob;
+  /** Фирменный значок по названию отключён. */
+  iconOff?: boolean;
   size?: number;
   /** Что показать, когда нет ни своей картинки, ни фирменного значка; по умолчанию — иконка банка. */
   children?: ReactNode;
 }
 
-export function BankLogo({ name, logo, size, children }: BankLogoProps) {
+export function BankLogo({ name, logo, iconOff, size, children }: BankLogoProps) {
   const { token } = theme.useToken();
   const boxSize = size ?? token.controlHeightLG;
-  const icon = name ? defaultBankIcon(name) : undefined;
+  const icon = name !== undefined && !iconOff ? defaultBankIcon(name) : undefined;
 
   return (
     <div
@@ -47,7 +49,7 @@ export function BankLogo({ name, logo, size, children }: BankLogoProps) {
 }
 
 /** Картинка без полей и рамки: заполняет место под срез, углы скруглены. */
-function LogoImg({ src, alt }: { src: string; alt: string }) {
+export function LogoImg({ src, alt }: { src: string; alt: string }) {
   const { token } = theme.useToken();
 
   return (
