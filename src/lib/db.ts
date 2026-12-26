@@ -1,5 +1,11 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import { DEFAULT_BANKS, DEFAULT_CATEGORIES, type Cashback, type RefStore } from "@/types";
+import {
+  DEFAULT_BANKS,
+  DEFAULT_CATEGORIES,
+  type Cashback,
+  type RefItem,
+  type RefStore,
+} from "@/types";
 
 interface CashbackDB extends DBSchema {
   cashbacks: {
@@ -8,11 +14,11 @@ interface CashbackDB extends DBSchema {
   };
   banks: {
     key: string;
-    value: { name: string };
+    value: RefItem;
   };
   categories: {
     key: string;
-    value: { name: string };
+    value: RefItem;
   };
 }
 
@@ -70,21 +76,20 @@ export async function removeCashback(id: string): Promise<void> {
   await db.delete("cashbacks", id);
 }
 
-export async function loadNames(store: RefStore): Promise<string[]> {
+export async function loadRefs(store: RefStore): Promise<RefItem[]> {
   await seedOnce();
   const db = await getDb();
-  const rows = await db.getAll(store);
-  return rows.map((row) => row.name);
+  return db.getAll(store);
 }
 
-export async function saveRef(store: RefStore, name: string): Promise<void> {
+export async function saveRef(store: RefStore, item: RefItem): Promise<void> {
   const db = await getDb();
-  await db.put(store, { name });
+  await db.put(store, item);
 }
 
 export async function renameRef(store: RefStore, oldName: string, newName: string): Promise<void> {
   const db = await getDb();
-  await db.put(store, { name: newName });
+  await db.put(store, { ...(await db.get(store, oldName)), name: newName });
   await db.delete(store, oldName);
   const field = store === "banks" ? "bank" : "category";
   for (const item of await db.getAll("cashbacks")) {

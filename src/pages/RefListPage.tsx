@@ -10,11 +10,13 @@ import {
   Popconfirm,
   Tooltip,
   Typography,
+  Upload,
 } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { BankLogo } from "@/components/BankLogo";
 import { AppLogo, PageContent, PageHeader } from "@/components/PageHeader";
-import { loadNames, removeRef, renameRef, saveRef } from "@/lib/db";
-import type { RefStore } from "@/types";
+import { loadRefs, removeRef, renameRef, saveRef } from "@/lib/db";
+import type { RefItem, RefStore } from "@/types";
 
 const REF_META: Record<
   RefStore,
@@ -37,17 +39,19 @@ const REF_META: Record<
 export function RefListPage({ store }: { store: RefStore }) {
   const { message } = AntApp.useApp();
   const meta = REF_META[store];
-  const [names, setNames] = useState<string[]>([]);
+  const isBanks = store === "banks";
+  const [items, setItems] = useState<RefItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [value, setValue] = useState("");
+  const [logo, setLogo] = useState<RefItem["logo"]>();
   const [saving, setSaving] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      setNames(await loadNames(store));
+      setItems(await loadRefs(store));
     } finally {
       setLoading(false);
     }
@@ -60,12 +64,14 @@ export function RefListPage({ store }: { store: RefStore }) {
   const openAdd = () => {
     setEditing(null);
     setValue("");
+    setLogo(undefined);
     setFormOpen(true);
   };
 
-  const openEdit = (name: string) => {
-    setEditing(name);
-    setValue(name);
+  const openEdit = (item: RefItem) => {
+    setEditing(item.name);
+    setValue(item.name);
+    setLogo(item.logo);
     setFormOpen(true);
   };
 
@@ -73,22 +79,24 @@ export function RefListPage({ store }: { store: RefStore }) {
     setFormOpen(false);
     setEditing(null);
     setValue("");
+    setLogo(undefined);
   };
 
   const handleSubmit = async () => {
     const name = value.trim();
     if (!name) return;
-    if (names.some((n) => n.toLowerCase() === name.toLowerCase() && n !== editing)) {
+    if (
+      items.some((item) => item.name.toLowerCase() === name.toLowerCase() && item.name !== editing)
+    ) {
       void message.warning("Такое значение уже есть");
       return;
     }
     setSaving(true);
     try {
-      if (editing) {
+      if (editing && editing !== name) {
         await renameRef(store, editing, name);
-      } else {
-        await saveRef(store, name);
       }
+      await saveRef(store, { name, logo });
       closeForm();
       await refresh();
       void message.success(editing ? "Изменено" : "Добавлено");
@@ -123,8 +131,8 @@ export function RefListPage({ store }: { store: RefStore }) {
           loading={loading}
           grid={{ gutter: 8, column: 1 }}
           locale={{ emptyText: <Empty description={meta.emptyText} /> }}
-          dataSource={names}
-          renderItem={(name) => (
+          dataSource={items}
+          renderItem={(item) => (
             <List.Item>
               <Card
                 size="small"
@@ -133,8 +141,9 @@ export function RefListPage({ store }: { store: RefStore }) {
                   body: { display: "flex", alignItems: "center", gap: 12, padding: "12px 16px" },
                 }}
               >
+                {isBanks && <BankLogo logo={item.logo} />}
                 <Typography.Text strong ellipsis style={{ fontSize: 16, flex: 1, minWidth: 0 }}>
-                  {name}
+                  {item.name}
                 </Typography.Text>
                 <Tooltip title="Изменить">
                   <Button
@@ -142,16 +151,16 @@ export function RefListPage({ store }: { store: RefStore }) {
                     type="text"
                     icon={<EditOutlined />}
                     onClick={() => {
-                      openEdit(name);
+                      openEdit(item);
                     }}
                   />
                 </Tooltip>
                 <Popconfirm
-                  title={`Удалить «${name}»?`}
+                  title={`Удалить «${item.name}»?`}
                   okText="Удалить"
                   cancelText="Отмена"
                   onConfirm={() => {
-                    void handleDelete(name);
+                    void handleDelete(item.name);
                   }}
                 >
                   <Tooltip title="Удалить">
@@ -188,6 +197,55 @@ export function RefListPage({ store }: { store: RefStore }) {
             void handleSubmit();
           }}
         />
+        {isBanks && (
+          <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 16 }}>
+            <Upload
+              accept="image/*"
+              showUploadList={false}
+              beforeUpload={(file) => {
+                if (!file.type.startsWith("image/")) {
+                  void message.warning("Можно загрузить только изображение");
+                  return Upload.LIST_IGNORE;
+                }
+                setLogo(file);
+                return false;
+              }}
+            >
+              <div style={{ cursor: "pointer" }}>
+                <BankLogo
+                  logo={logo}
+                  size={96}
+                  placeholder={
+                    <div style={{ textAlign: "center", color: "#8c8c8c" }}>
+                      <PlusOutlined style={{ fontSize: 20 }} />
+                      <div style={{ marginTop: 4, fontSize: 12 }}>Загрузить</div>
+                    </div>
+                  }
+                />
+              </div>
+            </Upload>
+            <div>
+              <Typography.Text type="secondary">
+                {logo ? "Нажмите, чтобы заменить картинку" : "Нажмите, чтобы выбрать картинку"}
+              </Typography.Text>
+              {logo && (
+                <div>
+                  <Button
+                    type="link"
+                    danger
+                    size="small"
+                    style={{ padding: 0 }}
+                    onClick={() => {
+                      setLogo(undefined);
+                    }}
+                  >
+                    Удалить картинку
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </Modal>
     </>
   );

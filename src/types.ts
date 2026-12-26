@@ -32,3 +32,8 @@ export const CATEGORY_COLORS: Record<string, string> = {
 };
 
 export type RefStore = "banks" | "categories";
+
+export interface RefItem {
+  name: string;
+  logo?: Blob;
+}
