@@ -1,5 +1,6 @@
 import {
-  createBrowserRouter,
+  // Адреса вида /#/banks: сайт работает с любой статической папки, без сервера, который отдаёт index.html на все пути
+  createHashRouter,
   replace,
   type ActionFunctionArgs,
   type MiddlewareFunction,
@@ -106,7 +107,7 @@ async function settingsAction(): Promise<Response> {
   return replace(WELCOME_PATH);
 }
 
-export const router = createBrowserRouter([
+export const router = createHashRouter([
   {
     Component: AppLayout,
     HydrateFallback: AppFallback,
