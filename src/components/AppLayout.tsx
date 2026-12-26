@@ -1,57 +1,91 @@
-import { Layout, Menu, theme, type MenuProps } from "antd";
+import type { CSSProperties } from "react";
+import { Layout, Menu, type MenuProps } from "antd";
 import { AppstoreOutlined, BankOutlined, WalletOutlined } from "@ant-design/icons";
 import { NavLink, Outlet, useLocation } from "react-router";
-import { CONTENT_WIDTH } from "@/components/PageHeader";
-import { px } from "@/theme";
+import { CONTENT_WIDTH, SIDE_WIDTH } from "@/components/PageHeader";
+import { useViewport } from "@/lib/useViewport";
+import { bottomNavItem, px } from "@/theme";
+import styles from "./AppLayout.module.css";
 
-const NAV_ITEMS: MenuProps["items"] = [
-  {
-    key: "/",
-    icon: <WalletOutlined aria-hidden />,
-    label: <NavLink to="/">Кешбеки</NavLink>,
-  },
-  {
-    key: "/banks",
-    icon: <BankOutlined aria-hidden />,
-    label: <NavLink to="/banks">Банки</NavLink>,
-  },
-  {
-    key: "/categories",
-    icon: <AppstoreOutlined aria-hidden />,
-    label: <NavLink to="/categories">Категории</NavLink>,
-  },
+const NAV_ITEMS = [
+  { key: "/", label: "Кешбеки", icon: <WalletOutlined /> },
+  { key: "/banks", label: "Банки", icon: <BankOutlined /> },
+  { key: "/categories", label: "Категории", icon: <AppstoreOutlined /> },
 ];
+
+const SIDE_NAV_ITEMS: MenuProps["items"] = NAV_ITEMS.map(({ key, label, icon }) => ({
+  key,
+  icon,
+  label: <NavLink to={key}>{label}</NavLink>,
+}));
+
+const NAV_LABEL = "Разделы";
+
+const shellVars = {
+  "--content-width": px(CONTENT_WIDTH),
+  "--side-width": px(SIDE_WIDTH),
+  "--nav-icon-size": px(bottomNavItem.iconSize),
+  "--nav-gap": px(bottomNavItem.gap),
+  "--nav-font-size": px(bottomNavItem.fontSize),
+  "--nav-line-height": px(bottomNavItem.lineHeight),
+  "--nav-padding": px(bottomNavItem.paddingBlock),
+} as CSSProperties;
+
+interface NavProps {
+  pathname: string;
+}
+
+/** Меню на десктопе: справа под шапкой, рядом со списком. */
+function SideNav({ pathname }: NavProps) {
+  return (
+    <Layout.Sider trigger={null} width={SIDE_WIDTH} className={styles.side}>
+      <nav aria-label={NAV_LABEL}>
+        <Menu
+          className={styles.sideMenu}
+          mode="inline"
+          selectedKeys={[pathname]}
+          items={SIDE_NAV_ITEMS}
+        />
+      </nav>
+    </Layout.Sider>
+  );
+}
+
+/*
+ * Нижнее меню — простые ссылки, а не Menu в горизонтальном режиме:
+ * тот пересчитывает и анимирует пункты, и на телефоне меню дёргается
+ */
+function BottomNav() {
+  return (
+    <Layout.Footer className={styles.footer}>
+      <nav aria-label={NAV_LABEL} className={styles.footerNav}>
+        {NAV_ITEMS.map(({ key, label, icon }) => (
+          <NavLink
+            key={key}
+            to={key}
+            className={({ isActive }) =>
+              isActive ? `${styles.footerLink} ${styles.footerLinkActive}` : styles.footerLink
+            }
+          >
+            <span className={styles.footerIcon}>{icon}</span>
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+    </Layout.Footer>
+  );
+}
 
 export function AppLayout() {
   const { pathname } = useLocation();
-  const { token } = theme.useToken();
+  const { isDesktop } = useViewport();
 
   return (
-    <Layout style={{ minHeight: "100vh" }}>
-      <Outlet />
-      <Layout.Footer
-        style={{
-          position: "fixed",
-          insetInline: 0,
-          bottom: 0,
-          zIndex: 1,
-          borderTop: `${px(token.lineWidth)} solid ${token.colorBorderSecondary}`,
-        }}
-      >
-        <Menu
-          mode="horizontal"
-          selectedKeys={[pathname]}
-          items={NAV_ITEMS}
-          styles={{
-            root: {
-              maxWidth: CONTENT_WIDTH,
-              marginInline: "auto",
-              justifyContent: "center",
-              borderBottom: "none",
-            },
-          }}
-        />
-      </Layout.Footer>
+    <Layout hasSider={isDesktop} className={styles.shell} style={shellVars}>
+      <Layout>
+        <Outlet />
+      </Layout>
+      {isDesktop ? <SideNav pathname={pathname} /> : <BottomNav />}
     </Layout>
   );
 }

@@ -6,10 +6,11 @@ import { RefListPage, type RefTexts } from "@/pages/RefListPage";
 import type { RefItem } from "@/types";
 
 const TEXTS: RefTexts = {
+  title: "Банки",
   addTitle: "Добавить банк",
   editTitle: "Изменить банк",
   placeholder: "Например, Райффайзен",
-  emptyText: "Пока нет банков — добавьте первый",
+  emptyText: "Пока нет банков",
 };
 
 export function BanksPage() {

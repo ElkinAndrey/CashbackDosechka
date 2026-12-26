@@ -19,18 +19,6 @@ export const DEFAULT_CATEGORIES = [
   "Другое",
 ] as const;
 
-export const CATEGORY_COLORS: Record<string, string> = {
-  "Продукты": "green",
-  "Транспорт": "blue",
-  "Кафе и рестораны": "orange",
-  "Развлечения": "purple",
-  "Путешествия": "geekblue",
-  "Заправки": "volcano",
-  "Красота и здоровье": "magenta",
-  "Электроника": "cyan",
-  "Другое": "default",
-};
-
 export type RefStore = "banks" | "categories";
 
 export interface RefItem {

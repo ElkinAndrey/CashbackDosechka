@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { App as AntApp, Button, Card, Col, Empty, Row, Tooltip, Typography, theme } from "antd";
-import { EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { App as AntApp, Button, Typography, theme } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
 import { useFetcher } from "react-router";
-import { DeleteButton } from "@/components/DeleteButton";
+import { AddButton } from "@/components/AddButton";
+import { Board, BoardRow } from "@/components/Board";
+import { EmptyState } from "@/components/EmptyState";
 import { PageContent, PageHeader } from "@/components/PageHeader";
 import { RefForm } from "@/components/RefForm";
+import { RowActions } from "@/components/RowActions";
 import { toFormData } from "@/lib/formData";
-import { px } from "@/theme";
 import type { MutationResult, RefItem } from "@/types";
 
 export interface RefTexts {
+  title: string;
   addTitle: string;
   editTitle: string;
   placeholder: string;
@@ -28,7 +31,7 @@ interface RefListPageProps {
 /** `null` вместо записи — форма нового элемента; `undefined` — форма закрыта. */
 type Draft = { item: RefItem | null } | undefined;
 
-interface RefCardProps {
+interface RefRowProps {
   item: RefItem;
   leading?: ReactNode;
   deleting: boolean;
@@ -36,50 +39,35 @@ interface RefCardProps {
   onDelete: (name: string) => void;
 }
 
-function RefCard({ item, leading, deleting, onEdit, onDelete }: RefCardProps) {
+function RefRow({ item, leading, deleting, onEdit, onDelete }: RefRowProps) {
   const { token } = theme.useToken();
+
   return (
-    <Card
-      size="small"
-      hoverable
-      styles={{
-        body: {
-          display: "flex",
-          alignItems: "center",
-          gap: token.marginSM,
-          padding: `${px(token.paddingSM)} ${px(token.padding)}`,
-        },
-      }}
-    >
-      {leading}
-      <Typography.Text strong ellipsis style={{ fontSize: token.fontSizeLG, flex: 1, minWidth: 0 }}>
+    <BoardRow columns="auto minmax(0, 1fr) auto" areas='"leading title actions"' dimmed={deleting}>
+      <div style={{ gridArea: "leading" }}>{leading}</div>
+      <Typography.Text
+        strong
+        ellipsis
+        styles={{ root: { gridArea: "title", minWidth: 0, fontSize: token.fontSizeLG } }}
+      >
         {item.name}
       </Typography.Text>
-      <Tooltip title="Изменить">
-        <Button
-          size="small"
-          type="text"
-          icon={<EditOutlined />}
-          aria-label="Изменить"
-          onClick={() => {
-            onEdit(item);
-          }}
-        />
-      </Tooltip>
-      <DeleteButton
+      <RowActions
         confirmTitle={`Удалить «${item.name}»?`}
-        loading={deleting}
-        onConfirm={() => {
+        deleting={deleting}
+        onEdit={() => {
+          onEdit(item);
+        }}
+        onDelete={() => {
           onDelete(item.name);
         }}
       />
-    </Card>
+    </BoardRow>
   );
 }
 
 export function RefListPage({ items, texts, renderLeading, children }: RefListPageProps) {
   const { message } = AntApp.useApp();
-  const { token } = theme.useToken();
   const saveFetcher = useFetcher<MutationResult>();
   const deleteFetcher = useFetcher<MutationResult>();
   const [draft, setDraft] = useState<Draft>();
@@ -105,38 +93,47 @@ export function RefListPage({ items, texts, renderLeading, children }: RefListPa
   return (
     <>
       <PageHeader
+        title={texts.title}
         actions={
-          <Tooltip title={texts.addTitle}>
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              aria-label={texts.addTitle}
-              onClick={() => {
-                setDraft({ item: null });
-              }}
-            />
-          </Tooltip>
+          <AddButton
+            title={texts.addTitle}
+            onClick={() => {
+              setDraft({ item: null });
+            }}
+          />
         }
       />
       <PageContent>
         {items.length > 0 ? (
-          <Row gutter={[token.marginXS, token.marginXS]}>
+          <Board>
             {items.map((item) => (
-              <Col key={item.name} span={24}>
-                <RefCard
-                  item={item}
-                  leading={renderLeading ? renderLeading(item) : null}
-                  deleting={deletingName === item.name}
-                  onEdit={(current) => {
-                    setDraft({ item: current });
-                  }}
-                  onDelete={deleteItem}
-                />
-              </Col>
+              <RefRow
+                key={item.name}
+                item={item}
+                leading={renderLeading ? renderLeading(item) : null}
+                deleting={deletingName === item.name}
+                onEdit={(current) => {
+                  setDraft({ item: current });
+                }}
+                onDelete={deleteItem}
+              />
             ))}
-          </Row>
+          </Board>
         ) : (
-          <Empty description={texts.emptyText} />
+          <EmptyState
+            text={texts.emptyText}
+            action={
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  setDraft({ item: null });
+                }}
+              >
+                Добавить
+              </Button>
+            }
+          />
         )}
       </PageContent>
       <RefForm

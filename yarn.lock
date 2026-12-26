@@ -455,6 +455,11 @@
     "@eslint/core" "^0.17.0"
     levn "^0.4.1"
 
+"@fontsource-variable/golos-text@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.yarnpkg.com/@fontsource-variable/golos-text/-/golos-text-6.0.0.tgz#5f9df6cf5646e7dc64a369ad5e9f707c15ef3c6f"
+  integrity sha512-yNso1LPAPR9PyX9bzgVTIIrLKGxIXoMTivdr6wP1rBCxVDSUOlNBFpAzrfmkMi8lKpUBc0cUGr+eXedF1m3kIw==
+
 "@humanfs/core@^0.19.2":
   version "0.19.2"
   resolved "https://registry.yarnpkg.com/@humanfs/core/-/core-0.19.2.tgz#a8272ca03b2acf492670222b2320b6c421bfde60"

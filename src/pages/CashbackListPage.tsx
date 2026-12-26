@@ -1,35 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  App as AntApp,
-  Button,
-  Card,
-  Col,
-  Empty,
-  Row,
-  Tag,
-  Tooltip,
-  Typography,
-  theme,
-} from "antd";
-import { EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { App as AntApp, Button, Tag, Typography } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
 import { useFetcher, useLoaderData } from "react-router";
+import { AddButton } from "@/components/AddButton";
 import { BankLogo } from "@/components/BankLogo";
+import { Board } from "@/components/Board";
 import { CashbackForm, type CashbackFormValues } from "@/components/CashbackForm";
-import { DeleteButton } from "@/components/DeleteButton";
+import { EmptyState } from "@/components/EmptyState";
 import { PageContent, PageHeader } from "@/components/PageHeader";
+import { RowActions } from "@/components/RowActions";
 import { toFormData } from "@/lib/formData";
-import { px } from "@/theme";
-import {
-  CATEGORY_COLORS,
-  type Cashback,
-  type CashbackListData,
-  type MutationResult,
-} from "@/types";
+import type { Cashback, CashbackListData, MutationResult } from "@/types";
+import styles from "./CashbackListPage.module.css";
 
 /** `null` вместо записи — форма нового кешбека; `undefined` — форма закрыта. */
 type Draft = { cashback: Cashback | null } | undefined;
 
-interface CashbackCardProps {
+interface CashbackRowProps {
   cashback: Cashback;
   logo?: Blob;
   deleting: boolean;
@@ -37,85 +24,36 @@ interface CashbackCardProps {
   onDelete: (id: string) => void;
 }
 
-function CashbackCard({ cashback, logo, deleting, onEdit, onDelete }: CashbackCardProps) {
-  const { token } = theme.useToken();
+function CashbackRow({ cashback, logo, deleting, onEdit, onDelete }: CashbackRowProps) {
   return (
-    <Card
-      size="small"
-      hoverable
-      styles={{
-        body: {
-          display: "flex",
-          alignItems: "center",
-          gap: token.marginSM,
-          padding: `${px(token.paddingSM)} ${px(token.padding)}`,
-        },
-      }}
-    >
-      <BankLogo logo={logo} />
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          gap: `${px(token.marginXXS)} ${px(token.margin)}`,
-          flex: 1,
-          minWidth: 0,
-        }}
-      >
-        <Typography.Text
-          strong
-          ellipsis
-          style={{ fontSize: token.fontSizeLG, flex: "1 1 auto", minWidth: 0 }}
-        >
-          {cashback.bank}
-        </Typography.Text>
-        <Tag
-          color={CATEGORY_COLORS[cashback.category] ?? "default"}
-          styles={{ root: { marginInlineEnd: 0, flexShrink: 0 } }}
-        >
-          {cashback.category}
-        </Tag>
-      </div>
-      <Typography.Text
-        type="success"
-        strong
-        styles={{
-          root: {
-            fontSize: token.fontSizeHeading4,
-            flexShrink: 0,
-            fontVariantNumeric: "tabular-nums",
-          },
-        }}
-      >
-        {cashback.percent}%
-      </Typography.Text>
-      <Tooltip title="Изменить">
-        <Button
-          size="small"
-          type="text"
-          icon={<EditOutlined />}
-          aria-label="Изменить"
-          onClick={() => {
-            onEdit(cashback);
-          }}
-        />
-      </Tooltip>
-      <DeleteButton
+    <li className={deleting ? `${styles.card} ${styles.dimmed}` : styles.card}>
+      <RowActions
         confirmTitle="Удалить кешбек?"
         confirmDescription={`«${cashback.bank}» — ${cashback.category}`}
-        loading={deleting}
-        onConfirm={() => {
+        deleting={deleting}
+        onEdit={() => {
+          onEdit(cashback);
+        }}
+        onDelete={() => {
           onDelete(cashback.id);
         }}
       />
-    </Card>
+      <div className={styles.logo}>
+        <BankLogo logo={logo} />
+      </div>
+      <div className={styles.figure}>
+        <Typography.Text className={styles.percent}>
+          {cashback.percent}
+          <span className={styles.percentSign}>%</span>
+        </Typography.Text>
+        <Tag className={styles.category}>{cashback.category}</Tag>
+      </div>
+    </li>
   );
 }
 
 export function CashbackListPage() {
   const { message } = AntApp.useApp();
-  const { token } = theme.useToken();
   const { cashbacks, bankNames, categoryNames, bankLogos } = useLoaderData<CashbackListData>();
   const saveFetcher = useFetcher<MutationResult>();
   const deleteFetcher = useFetcher<MutationResult>();
@@ -136,45 +74,58 @@ export function CashbackListPage() {
   const editingId = draft?.cashback?.id ?? null;
   const deletingId = deleteFetcher.state !== "idle" ? deleteFetcher.formData?.get("id") : null;
 
+  const openForm = (cashback: Cashback | null) => {
+    setDraft({ cashback });
+  };
+
   return (
     <>
       <PageHeader
+        title="Кешбеки"
         actions={
-          <Tooltip title="Добавить">
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              aria-label="Добавить"
-              onClick={() => {
-                setDraft({ cashback: null });
-              }}
-            />
-          </Tooltip>
+          <AddButton
+            title="Добавить кешбек"
+            onClick={() => {
+              openForm(null);
+            }}
+          />
         }
       />
       <PageContent>
         {sorted.length > 0 ? (
-          <Row gutter={[token.marginXS, token.marginXS]}>
+          <Board>
             {sorted.map((cashback) => (
-              <Col key={cashback.id} span={24}>
-                <CashbackCard
-                  cashback={cashback}
-                  logo={bankLogos[cashback.bank]}
-                  deleting={deletingId === cashback.id}
-                  onEdit={(item) => {
-                    setDraft({ cashback: item });
-                  }}
-                  onDelete={(id) => {
-                    void deleteFetcher.submit(toFormData({ intent: "delete", id }), {
-                      method: "post",
-                    });
-                  }}
-                />
-              </Col>
+              <CashbackRow
+                key={cashback.id}
+                cashback={cashback}
+                logo={bankLogos[cashback.bank]}
+                deleting={deletingId === cashback.id}
+                onEdit={(item) => {
+                  setDraft({ cashback: item });
+                }}
+                onDelete={(id) => {
+                  void deleteFetcher.submit(toFormData({ intent: "delete", id }), {
+                    method: "post",
+                  });
+                }}
+              />
             ))}
-          </Row>
+          </Board>
         ) : (
-          <Empty description="Пока нет кешбеков — добавьте первый" />
+          <EmptyState
+            text="Пока нет кешбеков"
+            action={
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  openForm(null);
+                }}
+              >
+                Добавить
+              </Button>
+            }
+          />
         )}
       </PageContent>
       <CashbackForm

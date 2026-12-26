@@ -5,3 +5,31 @@ body,
   padding: 0;
   height: 100%;
 }
+
+/* Цвет линии список получает из токена: он передан на самом списке через custom property */
+.board > li + li {
+  border-top: var(--board-divider);
+}
+
+/* Ссылка растянута на высоту шапки: вся полоса эмблемы нажимается */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+/* На узком экране название приложения обрезается, а не теснит заголовок страницы */
+.brand > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* На телефоне в шапке тесно: остаётся одна эмблема, название читает только скринридер */
+@media (max-width: 767px) {
+  .brand > span {
+    display: none;
+  }
+}

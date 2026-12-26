@@ -1,0 +1,33 @@
+/* Три колонки: крайние равной ширины, поэтому заголовок стоит ровно по центру */
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--ant-margin);
+  height: 100%;
+}
+
+.brand {
+  min-width: 0;
+}
+
+.inner .title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--ant-font-size-heading3, 24px);
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  justify-self: end;
+}
+
+@media (max-width: 767px) {
+  .inner .title {
+    font-size: var(--ant-font-size-lg, 16px);
+  }
+}

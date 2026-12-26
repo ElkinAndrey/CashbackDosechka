@@ -1,0 +1,100 @@
+/*
+ * Каркас — сетка: шапка на всю ширину, под ней — полоса контента шапки (контент + меню) по центру.
+ * Страницы рендерят шапку и main внутри вложенного Layout; он «прозрачный», чтобы они стали ячейками сетки
+ */
+.shell {
+  --header-height: calc(var(--ant-control-height) * 2);
+  --column-gap: var(--ant-padding);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* Крайние колонки — поля по бокам полосы; вместе с двумя средними они повторяют центрирование шапки */
+.shell:global(.ant-layout-has-sider) {
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, calc(var(--content-width) - var(--side-width) - var(--column-gap)))
+    auto
+    minmax(0, 1fr);
+  column-gap: var(--column-gap);
+}
+
+.shell > :global(.ant-layout) {
+  display: contents;
+}
+
+.shell :global(.ant-layout-header) {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.shell:global(.ant-layout-has-sider) main {
+  grid-column: 2;
+}
+
+/*
+ * Меню стоит на отступе от шапки и прилипает там же, пока список прокручивается:
+ * Отступ входит в липкую позицию: иначе при начале прокрутки меню скачет вверх на высоту отступа
+ */
+.side {
+  --side-top: calc(var(--header-height) + var(--ant-padding));
+
+  position: sticky;
+  top: var(--side-top);
+  align-self: start;
+  grid-column: 3;
+  grid-row: 2;
+  max-height: calc(100vh - var(--side-top));
+  margin-top: var(--ant-padding);
+  overflow: auto;
+  background: var(--ant-color-bg-container);
+  border-inline-start: none;
+  border-radius: var(--ant-border-radius-lg);
+}
+
+.sideMenu {
+  border-inline-end: none;
+}
+
+.footer {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 1;
+  border-top: var(--ant-line-width) solid var(--ant-color-border-secondary);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.footerNav {
+  display: flex;
+  max-width: var(--content-width);
+  margin-inline: auto;
+}
+
+/* Пункты делят ширину поровну; иконка над подписью */
+.footerLink {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--nav-gap);
+  padding-block: var(--nav-padding);
+  color: var(--ant-color-text);
+  font-size: var(--nav-font-size);
+  line-height: var(--nav-line-height);
+  white-space: nowrap;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.footerLinkActive {
+  color: var(--ant-color-primary);
+}
+
+.footerIcon {
+  display: flex;
+  font-size: var(--nav-icon-size);
+}

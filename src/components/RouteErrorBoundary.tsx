@@ -8,7 +8,7 @@ export function RouteErrorBoundary() {
 
   return (
     <>
-      <PageHeader />
+      <PageHeader title="Ошибка" />
       <PageContent>
         <Result
           status="error"

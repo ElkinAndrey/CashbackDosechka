@@ -14,6 +14,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@fontsource-variable/golos-text": "^6.0.0",
     "antd": "^6.7.4",
     "idb": "^8.0.4",
     "react": "^19.0.0",
