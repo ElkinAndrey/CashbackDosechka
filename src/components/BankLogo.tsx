@@ -1,21 +1,25 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { theme } from "antd";
 import { BankOutlined } from "@ant-design/icons";
 
 interface BankLogoProps {
   logo?: Blob;
   size?: number;
-  placeholder?: ReactNode;
+  /** Что показать, когда логотипа нет; по умолчанию — иконка банка. */
+  children?: ReactNode;
 }
 
-export function BankLogo({ logo, size = 40, placeholder }: BankLogoProps) {
+export function BankLogo({ logo, size, children }: BankLogoProps) {
+  const { token } = theme.useToken();
+  const boxSize = size ?? token.controlHeightLG;
   return (
     <div
       style={{
-        width: size,
-        height: size,
+        width: boxSize,
+        height: boxSize,
         flexShrink: 0,
-        borderRadius: 8,
-        background: "#f5f5f5",
+        borderRadius: token.borderRadiusLG,
+        background: token.colorFillTertiary,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -24,13 +28,25 @@ export function BankLogo({ logo, size = 40, placeholder }: BankLogoProps) {
       {logo ? (
         <LogoImage logo={logo} />
       ) : (
-        (placeholder ?? <BankOutlined style={{ fontSize: size / 2, color: "#8c8c8c" }} />)
+        (children ?? (
+          <BankOutlined
+            aria-hidden
+            style={{ fontSize: boxSize / 2, color: token.colorTextTertiary }}
+          />
+        ))
       )}
     </div>
   );
 }
 
-function LogoImage({ logo }: { logo: Blob }) {
+interface LogoImageProps {
+  logo: Blob;
+  /** Когда картинка сама является кнопкой, alt описывает действие кнопки. */
+  alt?: string;
+}
+
+export function LogoImage({ logo, alt = "" }: LogoImageProps) {
+  const { token } = theme.useToken();
   const [src, setSrc] = useState<string>();
 
   useEffect(() => {
@@ -46,12 +62,13 @@ function LogoImage({ logo }: { logo: Blob }) {
   return (
     <img
       src={src}
-      alt=""
+      alt={alt}
+      draggable={false}
       style={{
         width: "100%",
         height: "100%",
         boxSizing: "border-box",
-        padding: 4,
+        padding: token.paddingXXS,
         objectFit: "contain",
       }}
     />

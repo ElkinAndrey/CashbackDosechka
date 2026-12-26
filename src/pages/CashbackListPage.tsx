@@ -1,190 +1,204 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   App as AntApp,
   Button,
   Card,
+  Col,
   Empty,
-  List,
-  Popconfirm,
+  Row,
   Tag,
   Tooltip,
   Typography,
+  theme,
 } from "antd";
-import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { useFetcher, useLoaderData } from "react-router";
 import { BankLogo } from "@/components/BankLogo";
-import { AppLogo, PageContent, PageHeader } from "@/components/PageHeader";
 import { CashbackForm, type CashbackFormValues } from "@/components/CashbackForm";
-import { loadCashbacks, loadRefs, removeCashback, saveCashback } from "@/lib/db";
-import { CATEGORY_COLORS, type Cashback, type RefItem } from "@/types";
+import { DeleteButton } from "@/components/DeleteButton";
+import { PageContent, PageHeader } from "@/components/PageHeader";
+import { toFormData } from "@/lib/formData";
+import { px } from "@/theme";
+import {
+  CATEGORY_COLORS,
+  type Cashback,
+  type CashbackListData,
+  type MutationResult,
+} from "@/types";
+
+/** `null` вместо записи — форма нового кешбека; `undefined` — форма закрыта. */
+type Draft = { cashback: Cashback | null } | undefined;
+
+interface CashbackCardProps {
+  cashback: Cashback;
+  logo?: Blob;
+  deleting: boolean;
+  onEdit: (cashback: Cashback) => void;
+  onDelete: (id: string) => void;
+}
+
+function CashbackCard({ cashback, logo, deleting, onEdit, onDelete }: CashbackCardProps) {
+  const { token } = theme.useToken();
+  return (
+    <Card
+      size="small"
+      hoverable
+      styles={{
+        body: {
+          display: "flex",
+          alignItems: "center",
+          gap: token.marginSM,
+          padding: `${px(token.paddingSM)} ${px(token.padding)}`,
+        },
+      }}
+    >
+      <BankLogo logo={logo} />
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: `${px(token.marginXXS)} ${px(token.margin)}`,
+          flex: 1,
+          minWidth: 0,
+        }}
+      >
+        <Typography.Text
+          strong
+          ellipsis
+          style={{ fontSize: token.fontSizeLG, flex: "1 1 auto", minWidth: 0 }}
+        >
+          {cashback.bank}
+        </Typography.Text>
+        <Tag
+          color={CATEGORY_COLORS[cashback.category] ?? "default"}
+          styles={{ root: { marginInlineEnd: 0, flexShrink: 0 } }}
+        >
+          {cashback.category}
+        </Tag>
+      </div>
+      <Typography.Text
+        type="success"
+        strong
+        styles={{
+          root: {
+            fontSize: token.fontSizeHeading4,
+            flexShrink: 0,
+            fontVariantNumeric: "tabular-nums",
+          },
+        }}
+      >
+        {cashback.percent}%
+      </Typography.Text>
+      <Tooltip title="Изменить">
+        <Button
+          size="small"
+          type="text"
+          icon={<EditOutlined />}
+          aria-label="Изменить"
+          onClick={() => {
+            onEdit(cashback);
+          }}
+        />
+      </Tooltip>
+      <DeleteButton
+        confirmTitle="Удалить кешбек?"
+        confirmDescription={`«${cashback.bank}» — ${cashback.category}`}
+        loading={deleting}
+        onConfirm={() => {
+          onDelete(cashback.id);
+        }}
+      />
+    </Card>
+  );
+}
 
 export function CashbackListPage() {
   const { message } = AntApp.useApp();
-  const [cashbacks, setCashbacks] = useState<Cashback[]>([]);
-  const [banks, setBanks] = useState<RefItem[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<Cashback | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [items, bankItems, categoryItems] = await Promise.all([
-        loadCashbacks(),
-        loadRefs("banks"),
-        loadRefs("categories"),
-      ]);
-      setCashbacks(items);
-      setBanks(bankItems);
-      setCategories(categoryItems.map((item) => item.name));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  const { token } = theme.useToken();
+  const { cashbacks, bankNames, categoryNames, bankLogos } = useLoaderData<CashbackListData>();
+  const saveFetcher = useFetcher<MutationResult>();
+  const deleteFetcher = useFetcher<MutationResult>();
+  const [draft, setDraft] = useState<Draft>();
 
   const sorted = useMemo(() => [...cashbacks].sort((a, b) => b.percent - a.percent), [cashbacks]);
 
-  const openCreate = () => {
-    setEditing(null);
-    setFormOpen(true);
-  };
+  useEffect(() => {
+    if (!saveFetcher.data) return;
+    setDraft(undefined);
+    void message.success("Кешбек сохранён");
+  }, [saveFetcher.data, message]);
 
-  const openEdit = (record: Cashback) => {
-    setEditing(record);
-    setFormOpen(true);
-  };
+  useEffect(() => {
+    if (deleteFetcher.data) void message.success("Кешбек удалён");
+  }, [deleteFetcher.data, message]);
 
-  const closeForm = () => {
-    setFormOpen(false);
-    setEditing(null);
-  };
-
-  const handleSave = async (values: CashbackFormValues) => {
-    setSaving(true);
-    try {
-      const record: Cashback = editing
-        ? { ...editing, ...values }
-        : { id: crypto.randomUUID(), ...values };
-      await saveCashback(record);
-      setFormOpen(false);
-      setEditing(null);
-      await refresh();
-      void message.success("Кешбек сохранён");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    await removeCashback(id);
-    await refresh();
-    void message.success("Кешбек удалён");
-  };
+  const editingId = draft?.cashback?.id ?? null;
+  const deletingId = deleteFetcher.state !== "idle" ? deleteFetcher.formData?.get("id") : null;
 
   return (
     <>
       <PageHeader
-        left={<AppLogo />}
-        right={
+        actions={
           <Tooltip title="Добавить">
             <Button
               type="primary"
               icon={<PlusOutlined />}
-              onClick={openCreate}
               aria-label="Добавить"
+              onClick={() => {
+                setDraft({ cashback: null });
+              }}
             />
           </Tooltip>
         }
       />
       <PageContent>
-        <List
-          loading={loading}
-          grid={{ gutter: 8, column: 1 }}
-          locale={{
-            emptyText: <Empty description="Пока нет кешбеков — добавьте первый" />,
-          }}
-          dataSource={sorted}
-          renderItem={(item) => (
-            <List.Item>
-              <Card
-                size="small"
-                hoverable
-                styles={{
-                  body: { display: "flex", alignItems: "center", gap: 12, padding: "12px 16px" },
-                }}
-              >
-                <BankLogo logo={banks.find((bank) => bank.name === item.bank)?.logo} />
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    gap: "4px 12px",
-                    flex: 1,
-                    minWidth: 0,
+        {sorted.length > 0 ? (
+          <Row gutter={[token.marginXS, token.marginXS]}>
+            {sorted.map((cashback) => (
+              <Col key={cashback.id} span={24}>
+                <CashbackCard
+                  cashback={cashback}
+                  logo={bankLogos[cashback.bank]}
+                  deleting={deletingId === cashback.id}
+                  onEdit={(item) => {
+                    setDraft({ cashback: item });
                   }}
-                >
-                  <Typography.Text
-                    strong
-                    ellipsis
-                    style={{ fontSize: 16, flex: "1 1 auto", minWidth: 0 }}
-                  >
-                    {item.bank}
-                  </Typography.Text>
-                  <Tag
-                    color={CATEGORY_COLORS[item.category] ?? "default"}
-                    style={{ marginInlineEnd: 0, flexShrink: 0 }}
-                  >
-                    {item.category}
-                  </Tag>
-                </div>
-                <Typography.Text type="success" strong style={{ fontSize: 20, flexShrink: 0 }}>
-                  {item.percent}%
-                </Typography.Text>
-                <Tooltip title="Изменить">
-                  <Button
-                    size="small"
-                    type="text"
-                    icon={<EditOutlined />}
-                    onClick={() => {
-                      openEdit(item);
-                    }}
-                  />
-                </Tooltip>
-                <Popconfirm
-                  title="Удалить кешбек?"
-                  description={`«${item.bank}» — ${item.category}`}
-                  okText="Удалить"
-                  cancelText="Отмена"
-                  onConfirm={() => {
-                    void handleDelete(item.id);
+                  onDelete={(id) => {
+                    void deleteFetcher.submit(toFormData({ intent: "delete", id }), {
+                      method: "post",
+                    });
                   }}
-                >
-                  <Tooltip title="Удалить">
-                    <Button size="small" type="text" danger icon={<DeleteOutlined />} />
-                  </Tooltip>
-                </Popconfirm>
-              </Card>
-            </List.Item>
-          )}
-        />
-        <CashbackForm
-          open={formOpen}
-          initial={editing}
-          saving={saving}
-          banks={banks.map((bank) => bank.name)}
-          categories={categories}
-          onCancel={closeForm}
-          onSave={(values) => {
-            void handleSave(values);
-          }}
-        />
+                />
+              </Col>
+            ))}
+          </Row>
+        ) : (
+          <Empty description="Пока нет кешбеков — добавьте первый" />
+        )}
       </PageContent>
+      <CashbackForm
+        open={draft !== undefined}
+        initial={draft?.cashback ?? null}
+        saving={saveFetcher.state === "submitting"}
+        banks={bankNames}
+        categories={categoryNames}
+        onCancel={() => {
+          setDraft(undefined);
+        }}
+        onSubmit={(values: CashbackFormValues) => {
+          void saveFetcher.submit(
+            toFormData({
+              intent: "save",
+              id: editingId ?? "",
+              bank: values.bank,
+              category: values.category,
+              percent: String(values.percent),
+            }),
+            { method: "post" },
+          );
+        }}
+      />
     </>
   );
 }

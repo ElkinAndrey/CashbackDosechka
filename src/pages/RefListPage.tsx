@@ -1,252 +1,169 @@
-import { useCallback, useEffect, useState } from "react";
-import {
-  App as AntApp,
-  Button,
-  Card,
-  Empty,
-  Input,
-  List,
-  Modal,
-  Popconfirm,
-  Tooltip,
-  Typography,
-  Upload,
-} from "antd";
-import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { BankLogo } from "@/components/BankLogo";
-import { AppLogo, PageContent, PageHeader } from "@/components/PageHeader";
-import { loadRefs, removeRef, renameRef, saveRef } from "@/lib/db";
-import type { RefItem, RefStore } from "@/types";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { App as AntApp, Button, Card, Col, Empty, Row, Tooltip, Typography, theme } from "antd";
+import { EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { useFetcher } from "react-router";
+import { DeleteButton } from "@/components/DeleteButton";
+import { PageContent, PageHeader } from "@/components/PageHeader";
+import { RefForm } from "@/components/RefForm";
+import { toFormData } from "@/lib/formData";
+import { px } from "@/theme";
+import type { MutationResult, RefItem } from "@/types";
 
-const REF_META: Record<
-  RefStore,
-  { addTitle: string; editTitle: string; placeholder: string; emptyText: string }
-> = {
-  banks: {
-    addTitle: "Добавить банк",
-    editTitle: "Изменить банк",
-    placeholder: "Например, Райффайзен",
-    emptyText: "Пока нет банков — добавьте первый",
-  },
-  categories: {
-    addTitle: "Добавить категорию",
-    editTitle: "Изменить категорию",
-    placeholder: "Например, Спорттовары",
-    emptyText: "Пока нет категорий — добавьте первую",
-  },
-};
+export interface RefTexts {
+  addTitle: string;
+  editTitle: string;
+  placeholder: string;
+  emptyText: string;
+}
 
-export function RefListPage({ store }: { store: RefStore }) {
+interface RefListPageProps {
+  items: RefItem[];
+  texts: RefTexts;
+  /** Начало строки списка, например логотип. */
+  renderLeading?: (item: RefItem) => ReactNode;
+  /** Дополнительные поля формы. */
+  children?: ReactNode;
+}
+
+/** `null` вместо записи — форма нового элемента; `undefined` — форма закрыта. */
+type Draft = { item: RefItem | null } | undefined;
+
+interface RefCardProps {
+  item: RefItem;
+  leading?: ReactNode;
+  deleting: boolean;
+  onEdit: (item: RefItem) => void;
+  onDelete: (name: string) => void;
+}
+
+function RefCard({ item, leading, deleting, onEdit, onDelete }: RefCardProps) {
+  const { token } = theme.useToken();
+  return (
+    <Card
+      size="small"
+      hoverable
+      styles={{
+        body: {
+          display: "flex",
+          alignItems: "center",
+          gap: token.marginSM,
+          padding: `${px(token.paddingSM)} ${px(token.padding)}`,
+        },
+      }}
+    >
+      {leading}
+      <Typography.Text strong ellipsis style={{ fontSize: token.fontSizeLG, flex: 1, minWidth: 0 }}>
+        {item.name}
+      </Typography.Text>
+      <Tooltip title="Изменить">
+        <Button
+          size="small"
+          type="text"
+          icon={<EditOutlined />}
+          aria-label="Изменить"
+          onClick={() => {
+            onEdit(item);
+          }}
+        />
+      </Tooltip>
+      <DeleteButton
+        confirmTitle={`Удалить «${item.name}»?`}
+        loading={deleting}
+        onConfirm={() => {
+          onDelete(item.name);
+        }}
+      />
+    </Card>
+  );
+}
+
+export function RefListPage({ items, texts, renderLeading, children }: RefListPageProps) {
   const { message } = AntApp.useApp();
-  const meta = REF_META[store];
-  const isBanks = store === "banks";
-  const [items, setItems] = useState<RefItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [value, setValue] = useState("");
-  const [logo, setLogo] = useState<RefItem["logo"]>();
-  const [saving, setSaving] = useState(false);
+  const { token } = theme.useToken();
+  const saveFetcher = useFetcher<MutationResult>();
+  const deleteFetcher = useFetcher<MutationResult>();
+  const [draft, setDraft] = useState<Draft>();
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      setItems(await loadRefs(store));
-    } finally {
-      setLoading(false);
-    }
-  }, [store]);
+  const names = useMemo(() => items.map((item) => item.name), [items]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (!saveFetcher.data) return;
+    setDraft(undefined);
+    void message.success(saveFetcher.data.created ? "Добавлено" : "Изменено");
+  }, [saveFetcher.data, message]);
 
-  const openAdd = () => {
-    setEditing(null);
-    setValue("");
-    setLogo(undefined);
-    setFormOpen(true);
-  };
+  useEffect(() => {
+    if (deleteFetcher.data) void message.success("Удалено");
+  }, [deleteFetcher.data, message]);
 
-  const openEdit = (item: RefItem) => {
-    setEditing(item.name);
-    setValue(item.name);
-    setLogo(item.logo);
-    setFormOpen(true);
-  };
+  const deletingName = deleteFetcher.state !== "idle" ? deleteFetcher.formData?.get("name") : null;
 
-  const closeForm = () => {
-    setFormOpen(false);
-    setEditing(null);
-    setValue("");
-    setLogo(undefined);
-  };
-
-  const handleSubmit = async () => {
-    const name = value.trim();
-    if (!name) return;
-    if (
-      items.some((item) => item.name.toLowerCase() === name.toLowerCase() && item.name !== editing)
-    ) {
-      void message.warning("Такое значение уже есть");
-      return;
-    }
-    setSaving(true);
-    try {
-      if (editing && editing !== name) {
-        await renameRef(store, editing, name);
-      }
-      await saveRef(store, { name, logo });
-      closeForm();
-      await refresh();
-      void message.success(editing ? "Изменено" : "Добавлено");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async (name: string) => {
-    await removeRef(store, name);
-    await refresh();
-    void message.success("Удалено");
+  const deleteItem = (name: string) => {
+    void deleteFetcher.submit(toFormData({ intent: "delete", name }), { method: "post" });
   };
 
   return (
     <>
       <PageHeader
-        left={<AppLogo />}
-        right={
-          <Tooltip title={meta.addTitle}>
+        actions={
+          <Tooltip title={texts.addTitle}>
             <Button
               type="primary"
               icon={<PlusOutlined />}
-              onClick={openAdd}
-              aria-label={meta.addTitle}
+              aria-label={texts.addTitle}
+              onClick={() => {
+                setDraft({ item: null });
+              }}
             />
           </Tooltip>
         }
       />
       <PageContent>
-        <List
-          loading={loading}
-          grid={{ gutter: 8, column: 1 }}
-          locale={{ emptyText: <Empty description={meta.emptyText} /> }}
-          dataSource={items}
-          renderItem={(item) => (
-            <List.Item>
-              <Card
-                size="small"
-                hoverable
-                styles={{
-                  body: { display: "flex", alignItems: "center", gap: 12, padding: "12px 16px" },
-                }}
-              >
-                {isBanks && <BankLogo logo={item.logo} />}
-                <Typography.Text strong ellipsis style={{ fontSize: 16, flex: 1, minWidth: 0 }}>
-                  {item.name}
-                </Typography.Text>
-                <Tooltip title="Изменить">
-                  <Button
-                    size="small"
-                    type="text"
-                    icon={<EditOutlined />}
-                    onClick={() => {
-                      openEdit(item);
-                    }}
-                  />
-                </Tooltip>
-                <Popconfirm
-                  title={`Удалить «${item.name}»?`}
-                  okText="Удалить"
-                  cancelText="Отмена"
-                  onConfirm={() => {
-                    void handleDelete(item.name);
+        {items.length > 0 ? (
+          <Row gutter={[token.marginXS, token.marginXS]}>
+            {items.map((item) => (
+              <Col key={item.name} span={24}>
+                <RefCard
+                  item={item}
+                  leading={renderLeading ? renderLeading(item) : null}
+                  deleting={deletingName === item.name}
+                  onEdit={(current) => {
+                    setDraft({ item: current });
                   }}
-                >
-                  <Tooltip title="Удалить">
-                    <Button size="small" type="text" danger icon={<DeleteOutlined />} />
-                  </Tooltip>
-                </Popconfirm>
-              </Card>
-            </List.Item>
-          )}
-        />
-      </PageContent>
-      <Modal
-        title={editing ? meta.editTitle : meta.addTitle}
-        open={formOpen}
-        onOk={() => {
-          void handleSubmit();
-        }}
-        onCancel={closeForm}
-        okText={editing ? "Сохранить" : "Добавить"}
-        cancelText="Отмена"
-        confirmLoading={saving}
-        okButtonProps={{ disabled: !value.trim() }}
-        destroyOnHidden
-      >
-        <Input
-          placeholder={meta.placeholder}
-          value={value}
-          maxLength={50}
-          autoFocus
-          onChange={(e) => {
-            setValue(e.target.value);
-          }}
-          onPressEnter={() => {
-            void handleSubmit();
-          }}
-        />
-        {isBanks && (
-          <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 16 }}>
-            <Upload
-              accept="image/*"
-              showUploadList={false}
-              beforeUpload={(file) => {
-                if (!file.type.startsWith("image/")) {
-                  void message.warning("Можно загрузить только изображение");
-                  return Upload.LIST_IGNORE;
-                }
-                setLogo(file);
-                return false;
-              }}
-            >
-              <div style={{ cursor: "pointer" }}>
-                <BankLogo
-                  logo={logo}
-                  size={96}
-                  placeholder={
-                    <div style={{ textAlign: "center", color: "#8c8c8c" }}>
-                      <PlusOutlined style={{ fontSize: 20 }} />
-                      <div style={{ marginTop: 4, fontSize: 12 }}>Загрузить</div>
-                    </div>
-                  }
+                  onDelete={deleteItem}
                 />
-              </div>
-            </Upload>
-            <div>
-              <Typography.Text type="secondary">
-                {logo ? "Нажмите, чтобы заменить картинку" : "Нажмите, чтобы выбрать картинку"}
-              </Typography.Text>
-              {logo && (
-                <div>
-                  <Button
-                    type="link"
-                    danger
-                    size="small"
-                    style={{ padding: 0 }}
-                    onClick={() => {
-                      setLogo(undefined);
-                    }}
-                  >
-                    Удалить картинку
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
+              </Col>
+            ))}
+          </Row>
+        ) : (
+          <Empty description={texts.emptyText} />
         )}
-      </Modal>
+      </PageContent>
+      <RefForm
+        open={draft !== undefined}
+        title={draft?.item ? texts.editTitle : texts.addTitle}
+        placeholder={texts.placeholder}
+        initial={draft?.item ?? null}
+        saving={saveFetcher.state === "submitting"}
+        names={names}
+        onCancel={() => {
+          setDraft(undefined);
+        }}
+        onSubmit={(item: RefItem) => {
+          const formData = toFormData({
+            intent: "save",
+            original: draft?.item?.name ?? "",
+            name: item.name,
+          });
+          if (item.logo) {
+            formData.append("logo", item.logo);
+          }
+          // Кодирование по умолчанию превращает FormData в URLSearchParams и теряет файлы
+          void saveFetcher.submit(formData, { method: "post", encType: "multipart/form-data" });
+        }}
+      >
+        {children}
+      </RefForm>
     </>
   );
 }

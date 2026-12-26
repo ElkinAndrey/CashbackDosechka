@@ -1,45 +1,57 @@
-import { Layout, Menu } from "antd";
+import { Layout, Menu, theme, type MenuProps } from "antd";
 import { AppstoreOutlined, BankOutlined, WalletOutlined } from "@ant-design/icons";
-import { Link, Outlet, useLocation } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
+import { CONTENT_WIDTH } from "@/components/PageHeader";
+import { px } from "@/theme";
+
+const NAV_ITEMS: MenuProps["items"] = [
+  {
+    key: "/",
+    icon: <WalletOutlined aria-hidden />,
+    label: <NavLink to="/">Кешбеки</NavLink>,
+  },
+  {
+    key: "/banks",
+    icon: <BankOutlined aria-hidden />,
+    label: <NavLink to="/banks">Банки</NavLink>,
+  },
+  {
+    key: "/categories",
+    icon: <AppstoreOutlined aria-hidden />,
+    label: <NavLink to="/categories">Категории</NavLink>,
+  },
+];
 
 export function AppLayout() {
   const { pathname } = useLocation();
+  const { token } = theme.useToken();
 
   return (
-    <Layout style={{ minHeight: "100vh", background: "#fafafa" }}>
+    <Layout style={{ minHeight: "100vh" }}>
       <Outlet />
-      <footer
+      <Layout.Footer
         style={{
           position: "fixed",
+          insetInline: 0,
           bottom: 0,
-          left: 0,
-          right: 0,
-          background: "#fff",
-          borderTop: "1px solid #f0f0f0",
-          zIndex: 100,
+          zIndex: 1,
+          borderTop: `${px(token.lineWidth)} solid ${token.colorBorderSecondary}`,
         }}
       >
         <Menu
           mode="horizontal"
           selectedKeys={[pathname]}
-          items={[
-            { key: "/", icon: <WalletOutlined />, label: <Link to="/">Кешбеки</Link> },
-            { key: "/banks", icon: <BankOutlined />, label: <Link to="/banks">Банки</Link> },
-            {
-              key: "/categories",
-              icon: <AppstoreOutlined />,
-              label: <Link to="/categories">Категории</Link>,
+          items={NAV_ITEMS}
+          styles={{
+            root: {
+              maxWidth: CONTENT_WIDTH,
+              marginInline: "auto",
+              justifyContent: "center",
+              borderBottom: "none",
             },
-          ]}
-          style={{
-            maxWidth: 800,
-            margin: "0 auto",
-            background: "transparent",
-            borderBottom: "none",
-            justifyContent: "center",
           }}
         />
-      </footer>
+      </Layout.Footer>
     </Layout>
   );
 }

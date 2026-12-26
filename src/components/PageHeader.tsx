@@ -1,22 +1,38 @@
-import { Layout, Typography } from "antd";
+import type { CSSProperties, ReactNode } from "react";
+import { Flex, Layout, Typography, theme } from "antd";
 import { WalletOutlined } from "@ant-design/icons";
 import { Link } from "react-router";
-import type { ReactNode } from "react";
+import { bottomNavSpace, px } from "@/theme";
 
-export function AppLogo() {
+/** Ширина контента без боковых отступов: шапка, список и нижнее меню выровнены по ней. */
+export const CONTENT_WIDTH = 800;
+
+function useShellStyle(): CSSProperties {
+  const { token } = theme.useToken();
+  return {
+    maxWidth: CONTENT_WIDTH + token.paddingLG * 2,
+    marginInline: "auto",
+    paddingInline: token.paddingLG,
+  };
+}
+
+function AppLogo() {
+  const { token } = theme.useToken();
   return (
     <Link
       to="/"
       style={{
         display: "flex",
         alignItems: "center",
-        gap: 8,
+        gap: token.marginXS,
         textDecoration: "none",
-        color: "inherit",
       }}
     >
-      <WalletOutlined style={{ fontSize: 22, color: "#1677ff" }} />
-      <Typography.Title level={4} style={{ margin: 0 }}>
+      <WalletOutlined
+        aria-hidden
+        style={{ fontSize: token.fontSizeHeading4, color: token.colorPrimary }}
+      />
+      <Typography.Title level={4} styles={{ root: { margin: 0 } }}>
         Cashback Dosechka
       </Typography.Title>
     </Link>
@@ -24,47 +40,35 @@ export function AppLogo() {
 }
 
 interface PageHeaderProps {
-  left?: ReactNode;
-  right?: ReactNode;
+  actions?: ReactNode;
 }
 
-export function PageHeader({ left, right }: PageHeaderProps) {
+export function PageHeader({ actions }: PageHeaderProps) {
+  const shellStyle = useShellStyle();
+  const { token } = theme.useToken();
   return (
     <Layout.Header
       style={{
         position: "sticky",
         top: 0,
-        zIndex: 100,
-        background: "#fff",
-        borderBottom: "1px solid #f0f0f0",
-        lineHeight: "normal",
-        padding: 0,
+        zIndex: 1,
+        borderBottom: `${px(token.lineWidth)} solid ${token.colorBorderSecondary}`,
       }}
     >
-      <div
-        style={{
-          maxWidth: 848,
-          height: "100%",
-          margin: "0 auto",
-          padding: "0 24px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 16,
-        }}
-      >
-        {left}
-        {right}
-      </div>
+      <Flex align="center" justify="space-between" style={{ ...shellStyle, height: "100%" }}>
+        <AppLogo />
+        {actions}
+      </Flex>
     </Layout.Header>
   );
 }
 
 export function PageContent({ children }: { children: ReactNode }) {
+  const shellStyle = useShellStyle();
+  const { token } = theme.useToken();
   return (
-    // 800 — ширина контента шапки, + 48 на боковые отступы, чтобы карточки были вровень с ней
-    <div style={{ width: "100%", maxWidth: 848, margin: "0 auto", padding: "16px 24px 88px" }}>
+    <main style={{ ...shellStyle, paddingTop: token.padding, paddingBottom: bottomNavSpace }}>
       {children}
-    </div>
+    </main>
   );
 }

@@ -37,3 +37,16 @@ export interface RefItem {
   name: string;
   logo?: Blob;
 }
+
+/** Данные страницы кешбеков, которые отдаёт её loader. */
+export interface CashbackListData {
+  cashbacks: Cashback[];
+  bankNames: string[];
+  categoryNames: string[];
+  bankLogos: Record<string, Blob | undefined>;
+}
+
+/** Наличие результата — сигнал странице, что action завершился успешно. */
+export interface MutationResult {
+  created?: boolean;
+}
