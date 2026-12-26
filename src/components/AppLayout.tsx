@@ -22,6 +22,9 @@ const SIDE_NAV_ITEMS: MenuProps["items"] = NAV_ITEMS.map(({ key, label, icon }) 
 
 const NAV_LABEL = "Разделы";
 
+/** Адрес экрана первого запуска: пока в нём не сделан выбор, разделы приложения закрыты. */
+export const WELCOME_PATH = "/welcome";
+
 const shellVars = {
   "--content-width": px(CONTENT_WIDTH),
   "--side-width": px(SIDE_WIDTH),
@@ -80,13 +83,15 @@ function BottomNav() {
 export function AppLayout() {
   const { pathname } = useLocation();
   const { isDesktop } = useViewport();
+  // На экране первого запуска меню не нужно: все разделы за ним закрыты
+  const hasNav = pathname !== WELCOME_PATH;
 
   return (
-    <Layout hasSider={isDesktop} className={styles.shell} style={shellVars}>
+    <Layout hasSider={isDesktop && hasNav} className={styles.shell} style={shellVars}>
       <Layout>
         <Outlet />
       </Layout>
-      {isDesktop ? <SideNav pathname={pathname} /> : <BottomNav />}
+      {hasNav && (isDesktop ? <SideNav pathname={pathname} /> : <BottomNav />)}
     </Layout>
   );
 }

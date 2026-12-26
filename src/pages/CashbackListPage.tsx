@@ -39,7 +39,7 @@ function CashbackRow({ cashback, logo, deleting, onEdit, onDelete }: CashbackRow
         }}
       />
       <div className={styles.logo}>
-        <BankLogo logo={logo} />
+        <BankLogo name={cashback.bank} logo={logo} />
       </div>
       <div className={styles.figure}>
         <Typography.Text className={styles.percent}>

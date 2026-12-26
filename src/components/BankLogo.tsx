@@ -1,17 +1,22 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { theme } from "antd";
 import { BankOutlined } from "@ant-design/icons";
+import { defaultBankIcon } from "@/lib/bankIcons";
 
 interface BankLogoProps {
+  /** Название банка: по нему подбирается фирменный значок. */
+  name?: string;
   logo?: Blob;
   size?: number;
-  /** Что показать, когда логотипа нет; по умолчанию — иконка банка. */
+  /** Что показать, когда нет ни своей картинки, ни фирменного значка; по умолчанию — иконка банка. */
   children?: ReactNode;
 }
 
-export function BankLogo({ logo, size, children }: BankLogoProps) {
+export function BankLogo({ name, logo, size, children }: BankLogoProps) {
   const { token } = theme.useToken();
   const boxSize = size ?? token.controlHeightLG;
+  const icon = name ? defaultBankIcon(name) : undefined;
+
   return (
     <div
       style={{
@@ -27,6 +32,8 @@ export function BankLogo({ logo, size, children }: BankLogoProps) {
     >
       {logo ? (
         <LogoImage logo={logo} />
+      ) : icon ? (
+        <LogoImg src={icon} alt="" />
       ) : (
         (children ?? (
           <BankOutlined
@@ -39,25 +46,8 @@ export function BankLogo({ logo, size, children }: BankLogoProps) {
   );
 }
 
-interface LogoImageProps {
-  logo: Blob;
-  /** Когда картинка сама является кнопкой, alt описывает действие кнопки. */
-  alt?: string;
-}
-
-export function LogoImage({ logo, alt = "" }: LogoImageProps) {
+function LogoImg({ src, alt }: { src: string; alt: string }) {
   const { token } = theme.useToken();
-  const [src, setSrc] = useState<string>();
-
-  useEffect(() => {
-    const url = URL.createObjectURL(logo);
-    setSrc(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [logo]);
-
-  if (!src) return null;
 
   return (
     <img
@@ -73,4 +63,26 @@ export function LogoImage({ logo, alt = "" }: LogoImageProps) {
       }}
     />
   );
+}
+
+interface LogoImageProps {
+  logo: Blob;
+  /** Когда картинка сама является кнопкой, alt описывает действие кнопки. */
+  alt?: string;
+}
+
+export function LogoImage({ logo, alt = "" }: LogoImageProps) {
+  const [src, setSrc] = useState<string>();
+
+  useEffect(() => {
+    const url = URL.createObjectURL(logo);
+    setSrc(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [logo]);
+
+  if (!src) return null;
+
+  return <LogoImg src={src} alt={alt} />;
 }

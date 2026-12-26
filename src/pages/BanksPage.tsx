@@ -19,7 +19,7 @@ export function BanksPage() {
     <RefListPage
       items={items}
       texts={TEXTS}
-      renderLeading={(item) => <BankLogo logo={item.logo} />}
+      renderLeading={(item) => <BankLogo name={item.name} logo={item.logo} />}
     >
       <Form.Item name="logo" label="Логотип">
         <LogoUpload />

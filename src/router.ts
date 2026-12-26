@@ -1,13 +1,21 @@
-import { createBrowserRouter, type ActionFunctionArgs } from "react-router";
+import {
+  createBrowserRouter,
+  replace,
+  type ActionFunctionArgs,
+  type MiddlewareFunction,
+} from "react-router";
 import { AppFallback } from "@/components/AppFallback";
-import { AppLayout } from "@/components/AppLayout";
+import { AppLayout, WELCOME_PATH } from "@/components/AppLayout";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import {
+  completeOnboarding,
+  isOnboarded,
   loadCashbacks,
   loadRefs,
   removeCashback,
   removeRef,
   renameRef,
+  resetDatabase,
   saveCashback,
   saveRef,
 } from "@/lib/db";
@@ -16,6 +24,7 @@ import { CategoriesPage } from "@/pages/CategoriesPage";
 import { CashbackListPage } from "@/pages/CashbackListPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { WelcomePage } from "@/pages/WelcomePage";
 import type { CashbackListData, MutationResult, RefItem, RefStore } from "@/types";
 
 async function cashbackListLoader(): Promise<CashbackListData> {
@@ -73,14 +82,43 @@ const refAction =
     return { created: original === "" };
   };
 
+// Экран первого запуска всегда заменяет запись в истории: иначе «назад» возвращает на него, а он — вперёд
+async function welcomeLoader(): Promise<null | Response> {
+  return (await isOnboarded()) ? replace("/") : null;
+}
+
+async function welcomeAction({ request }: ActionFunctionArgs): Promise<Response> {
+  const form = await request.formData();
+  await completeOnboarding(readText(form, "sample") === "true");
+  return replace("/");
+}
+
+/** Пропускает в разделы приложения только после экрана первого запуска. */
+const requireOnboarded: MiddlewareFunction = async () => {
+  if (!(await isOnboarded())) throw replace(WELCOME_PATH);
+};
+
+async function settingsAction(): Promise<Response> {
+  await resetDatabase();
+  return replace(WELCOME_PATH);
+}
+
 export const router = createBrowserRouter([
   {
     Component: AppLayout,
     HydrateFallback: AppFallback,
     children: [
       {
+        path: WELCOME_PATH,
+        Component: WelcomePage,
+        loader: welcomeLoader,
+        action: welcomeAction,
+        ErrorBoundary: RouteErrorBoundary,
+      },
+      {
         // Граница ошибок вложена в каркас, чтобы шапка и меню оставались на экране
         ErrorBoundary: RouteErrorBoundary,
+        middleware: [requireOnboarded],
         children: [
           {
             path: "/",
@@ -100,7 +138,7 @@ export const router = createBrowserRouter([
             loader: refLoader("categories"),
             action: refAction("categories"),
           },
-          { path: "/settings", Component: SettingsPage },
+          { path: "/settings", Component: SettingsPage, action: settingsAction },
           {
             path: "*",
             Component: NotFoundPage,

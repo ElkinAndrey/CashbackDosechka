@@ -1,11 +1,17 @@
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from "idb";
 import {
-  DEFAULT_BANKS,
-  DEFAULT_CATEGORIES,
+  SAMPLE_BANKS,
+  SAMPLE_CASHBACKS,
+  SAMPLE_CATEGORIES,
   type Cashback,
   type RefItem,
   type RefStore,
 } from "@/types";
+
+const DB_NAME = "cashback-dosechka";
+
+/** Отметка о том, что экран первого запуска пройден. */
+const ONBOARDED = "onboarded";
 
 interface CashbackDB extends DBSchema {
   cashbacks: {
@@ -20,13 +26,17 @@ interface CashbackDB extends DBSchema {
     key: string;
     value: RefItem;
   };
+  flags: {
+    key: typeof ONBOARDED;
+    value: { key: typeof ONBOARDED; value: boolean };
+  };
 }
 
 let dbPromise: Promise<IDBPDatabase<CashbackDB>> | null = null;
 
 function getDb() {
   if (!dbPromise) {
-    dbPromise = openDB<CashbackDB>("cashback-dosechka", 2, {
+    dbPromise = openDB<CashbackDB>(DB_NAME, 3, {
       upgrade(db, oldVersion) {
         if (oldVersion < 1) {
           db.createObjectStore("cashbacks", { keyPath: "id" });
@@ -37,28 +47,22 @@ function getDb() {
         if (!db.objectStoreNames.contains("categories")) {
           db.createObjectStore("categories", { keyPath: "name" });
         }
+        const flags = db.createObjectStore("flags", { keyPath: "key" });
+        // В старых версиях экрана выбора не было, банки и категории заполнялись сами: такие базы уже настроены
+        if (oldVersion > 0) {
+          void flags.put({ key: ONBOARDED, value: true });
+        }
+      },
+      // Иначе сброс или обновление базы в другой вкладке висит, пока эту вкладку не закроют
+      blocking() {
+        void dbPromise?.then((db) => {
+          db.close();
+        });
+        dbPromise = null;
       },
     });
   }
   return dbPromise;
-}
-
-let seedPromise: Promise<void> | null = null;
-
-function seedOnce() {
-  if (!seedPromise) {
-    seedPromise = (async () => {
-      const db = await getDb();
-      for (const store of ["banks", "categories"] as const) {
-        if ((await db.count(store)) === 0) {
-          const defaults = store === "banks" ? DEFAULT_BANKS : DEFAULT_CATEGORIES;
-          const tx = db.transaction(store, "readwrite");
-          await Promise.all([...defaults.map((name) => tx.store.put({ name })), tx.done]);
-        }
-      }
-    })();
-  }
-  return seedPromise;
 }
 
 export async function loadCashbacks(): Promise<Cashback[]> {
@@ -77,7 +81,6 @@ export async function removeCashback(id: string): Promise<void> {
 }
 
 export async function loadRefs(store: RefStore): Promise<RefItem[]> {
-  await seedOnce();
   const db = await getDb();
   return db.getAll(store);
 }
@@ -102,4 +105,36 @@ export async function renameRef(store: RefStore, oldName: string, newName: strin
 export async function removeRef(store: RefStore, name: string): Promise<void> {
   const db = await getDb();
   await db.delete(store, name);
+}
+
+export async function isOnboarded(): Promise<boolean> {
+  const db = await getDb();
+  return (await db.get("flags", ONBOARDED))?.value === true;
+}
+
+/** Завершает первый запуск: запоминает выбор и по желанию заполняет данные для примера. */
+export async function completeOnboarding(withSample: boolean): Promise<void> {
+  const db = await getDb();
+  const tx = db.transaction(["banks", "categories", "cashbacks", "flags"], "readwrite");
+  if (withSample) {
+    const banks = tx.objectStore("banks");
+    const categories = tx.objectStore("categories");
+    const cashbacks = tx.objectStore("cashbacks");
+    await Promise.all([
+      ...SAMPLE_BANKS.map((name) => banks.put({ name })),
+      ...SAMPLE_CATEGORIES.map((name) => categories.put({ name })),
+      ...SAMPLE_CASHBACKS.map((cashback) =>
+        cashbacks.put({ ...cashback, id: crypto.randomUUID() }),
+      ),
+    ]);
+  }
+  await tx.objectStore("flags").put({ key: ONBOARDED, value: true });
+  await tx.done;
+}
+
+/** Удаляет базу целиком: следующее обращение создаёт её заново, и снова показывается экран первого запуска. */
+export async function resetDatabase(): Promise<void> {
+  (await dbPromise)?.close();
+  dbPromise = null;
+  await deleteDB(DB_NAME);
 }

@@ -5,19 +5,25 @@ export interface Cashback {
   percent: number;
 }
 
-export const DEFAULT_BANKS = ["Т-Банк", "ВТБ", "СберБанк", "Альфа-Банк"] as const;
+/** Данные для примера: их предлагает экран первого запуска. */
+export const SAMPLE_BANKS = ["Т-Банк", "ВТБ", "Альфа-Банк", "СберБанк"] as const;
 
-export const DEFAULT_CATEGORIES = [
-  "Продукты",
-  "Транспорт",
-  "Кафе и рестораны",
-  "Развлечения",
-  "Путешествия",
+export const SAMPLE_CATEGORIES = [
+  "Все",
   "Заправки",
+  "Кафе и рестораны",
   "Красота и здоровье",
+  "Продукты",
+  "Путешествия",
+  "Развлечения",
+  "Транспорт",
   "Электроника",
-  "Другое",
 ] as const;
+
+/** `id` выдаётся при записи в базу. */
+export const SAMPLE_CASHBACKS: Omit<Cashback, "id">[] = [
+  { bank: "Т-Банк", category: "Все", percent: 1 },
+];
 
 export type RefStore = "banks" | "categories";
 
