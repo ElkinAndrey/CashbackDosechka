@@ -5,9 +5,9 @@ export interface Cashback {
   percent: number;
 }
 
-export const BANKS = ["Т-Банк", "ВТБ", "СберБанк", "Альфа-Банк"] as const;
+export const DEFAULT_BANKS = ["Т-Банк", "ВТБ", "СберБанк", "Альфа-Банк"] as const;
 
-export const CATEGORIES = [
+export const DEFAULT_CATEGORIES = [
   "Продукты",
   "Транспорт",
   "Кафе и рестораны",
@@ -30,3 +30,5 @@ export const CATEGORY_COLORS: Record<string, string> = {
   "Электроника": "cyan",
   "Другое": "default",
 };
+
+export type RefStore = "banks" | "categories";

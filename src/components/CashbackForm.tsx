@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Form, InputNumber, Modal, Select } from "antd";
-import { BANKS, CATEGORIES, type Cashback } from "@/types";
+import type { Cashback } from "@/types";
 
 export interface CashbackFormValues {
   bank: string;
@@ -12,11 +12,21 @@ interface CashbackFormProps {
   open: boolean;
   initial: Cashback | null;
   saving: boolean;
+  banks: string[];
+  categories: string[];
   onCancel: () => void;
   onSave: (values: CashbackFormValues) => void;
 }
 
-export function CashbackForm({ open, initial, saving, onCancel, onSave }: CashbackFormProps) {
+export function CashbackForm({
+  open,
+  initial,
+  saving,
+  banks,
+  categories,
+  onCancel,
+  onSave,
+}: CashbackFormProps) {
   const [form] = Form.useForm<CashbackFormValues>();
 
   useEffect(() => {
@@ -55,8 +65,7 @@ export function CashbackForm({ open, initial, saving, onCancel, onSave }: Cashba
         <Form.Item name="bank" label="Банк" rules={[{ required: true, message: "Выберите банк" }]}>
           <Select
             placeholder="Выберите банк"
-            options={BANKS.map((bank) => ({ value: bank, label: bank }))}
-            showSearch
+            options={banks.map((bank) => ({ value: bank, label: bank }))}
           />
         </Form.Item>
         <Form.Item
@@ -66,8 +75,7 @@ export function CashbackForm({ open, initial, saving, onCancel, onSave }: Cashba
         >
           <Select
             placeholder="Выберите категорию"
-            options={CATEGORIES.map((category) => ({ value: category, label: category }))}
-            showSearch
+            options={categories.map((category) => ({ value: category, label: category }))}
           />
         </Form.Item>
         <Form.Item
