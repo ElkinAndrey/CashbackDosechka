@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { App as AntApp, Button, Tag, Typography } from "antd";
+import { App as AntApp, Button, Typography } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { useFetcher, useLoaderData } from "react-router";
 import { AddButton } from "@/components/AddButton";
 import { BankLogo } from "@/components/BankLogo";
-import { Board } from "@/components/Board";
+import { Board, BoardCard } from "@/components/Board";
 import { CashbackForm, type CashbackFormValues } from "@/components/CashbackForm";
 import { EmptyState } from "@/components/EmptyState";
 import { PageContent, PageHeader } from "@/components/PageHeader";
-import { RowActions } from "@/components/RowActions";
 import { toFormData } from "@/lib/formData";
 import type { Cashback, CashbackListData, MutationResult } from "@/types";
 import styles from "./CashbackListPage.module.css";
@@ -21,34 +20,26 @@ interface CashbackRowProps {
   logo?: Blob;
   deleting: boolean;
   onEdit: (cashback: Cashback) => void;
-  onDelete: (id: string) => void;
 }
 
-function CashbackRow({ cashback, logo, deleting, onEdit, onDelete }: CashbackRowProps) {
+function CashbackRow({ cashback, logo, deleting, onEdit }: CashbackRowProps) {
   return (
-    <li className={deleting ? `${styles.card} ${styles.dimmed}` : styles.card}>
-      <RowActions
-        confirmTitle="Удалить кешбек?"
-        confirmDescription={`«${cashback.bank}» — ${cashback.category}`}
-        deleting={deleting}
-        onEdit={() => {
-          onEdit(cashback);
-        }}
-        onDelete={() => {
-          onDelete(cashback.id);
-        }}
-      />
+    <BoardCard
+      columns="auto minmax(0, 1fr)"
+      areas='"logo figure"'
+      label={`Изменить кешбек: ${cashback.bank}, ${cashback.category}`}
+      dimmed={deleting}
+      onClick={() => {
+        onEdit(cashback);
+      }}
+    >
       <div className={styles.logo}>
         <BankLogo name={cashback.bank} logo={logo} />
       </div>
-      <div className={styles.figure}>
-        <Typography.Text className={styles.percent}>
-          {cashback.percent}
-          <span className={styles.percentSign}>%</span>
-        </Typography.Text>
-        <Tag className={styles.category}>{cashback.category}</Tag>
-      </div>
-    </li>
+      <Typography.Text className={styles.figure}>
+        {cashback.percent}% {cashback.category}
+      </Typography.Text>
+    </BoardCard>
   );
 }
 
@@ -68,7 +59,9 @@ export function CashbackListPage() {
   }, [saveFetcher.data, message]);
 
   useEffect(() => {
-    if (deleteFetcher.data) void message.success("Кешбек удалён");
+    if (!deleteFetcher.data) return;
+    setDraft(undefined);
+    void message.success("Кешбек удалён");
   }, [deleteFetcher.data, message]);
 
   const editingId = draft?.cashback?.id ?? null;
@@ -102,11 +95,6 @@ export function CashbackListPage() {
                 deleting={deletingId === cashback.id}
                 onEdit={(item) => {
                   setDraft({ cashback: item });
-                }}
-                onDelete={(id) => {
-                  void deleteFetcher.submit(toFormData({ intent: "delete", id }), {
-                    method: "post",
-                  });
                 }}
               />
             ))}
@@ -149,6 +137,19 @@ export function CashbackListPage() {
             { method: "post" },
           );
         }}
+        onDelete={
+          editingId
+            ? () => {
+                void deleteFetcher.submit(toFormData({ intent: "delete", id: editingId }), {
+                  method: "post",
+                });
+              }
+            : undefined
+        }
+        deleting={deleteFetcher.state !== "idle"}
+        deleteDescription={
+          draft?.cashback ? `«${draft.cashback.bank}» — ${draft.cashback.category}` : undefined
+        }
       />
     </>
   );

@@ -1,55 +1,15 @@
-.card {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  grid-template-areas: "logo figure . actions";
-  align-items: center;
-  column-gap: var(--ant-margin-sm);
-  padding: var(--ant-padding-xs) var(--ant-padding);
-}
-
-.dimmed {
-  opacity: 0.5;
-}
-
 .logo {
   grid-area: logo;
 }
 
-/* Процент над категорией, оба прижаты к левому краю */
+/* Процент и категория в одну строку; текст обрезается, а не переносится */
 .figure {
   grid-area: figure;
-  display: grid;
-  justify-items: start;
-  row-gap: var(--ant-margin-xxs);
   min-width: 0;
-}
-
-.percent {
-  font-size: var(--ant-font-size-heading4, 20px);
-  font-weight: var(--ant-font-weight-strong);
-  line-height: 1.2;
-  color: var(--ant-color-primary);
+  overflow: hidden;
+  color: var(--ant-color-text);
+  font-size: var(--ant-font-size-lg);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.percentSign {
-  font-size: 0.65em;
-}
-
-.category {
-  max-width: 100%;
-  margin-inline-end: 0;
-  overflow: hidden;
   text-overflow: ellipsis;
-}
-
-@media (min-width: 768px) {
-  .card {
-    padding-block: var(--ant-padding-sm);
-  }
-
-  .percent {
-    font-size: var(--ant-font-size-heading3, 24px);
-  }
 }

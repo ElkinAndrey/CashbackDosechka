@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button, Popconfirm, Tooltip, type ButtonProps } from "antd";
 import { DeleteOutlined } from "@ant-design/icons";
 
@@ -7,6 +7,8 @@ interface DeleteButtonProps {
   confirmDescription?: string;
   loading: boolean;
   size?: ButtonProps["size"];
+  /** Скрыть значок и показывать подпись «Удалить», например в подвале окна. */
+  text?: boolean;
   onConfirm: () => void;
 }
 
@@ -15,10 +17,30 @@ export function DeleteButton({
   confirmDescription,
   loading,
   size = "small",
+  text = false,
   onConfirm,
 }: DeleteButtonProps) {
-  // Пока открыто подтверждение, подсказка скрыта: иначе она всплывает поверх кнопки «Удалить»
   const [confirming, setConfirming] = useState(false);
+
+  // С подписью подсказка не нужна, а у значка она скрыта, пока открыто подтверждение
+  let button: ReactNode = (
+    <Button
+      size={size}
+      type="text"
+      danger
+      icon={text ? undefined : <DeleteOutlined />}
+      aria-label={text ? undefined : "Удалить"}
+    >
+      {text ? "Удалить" : undefined}
+    </Button>
+  );
+  if (!text) {
+    button = (
+      <Tooltip title="Удалить" open={confirming ? false : undefined}>
+        {button}
+      </Tooltip>
+    );
+  }
 
   return (
     <Popconfirm
@@ -30,9 +52,7 @@ export function DeleteButton({
       onConfirm={onConfirm}
       onOpenChange={setConfirming}
     >
-      <Tooltip title="Удалить" open={confirming ? false : undefined}>
-        <Button size={size} type="text" danger icon={<DeleteOutlined />} aria-label="Удалить" />
-      </Tooltip>
+      {button}
     </Popconfirm>
   );
 }

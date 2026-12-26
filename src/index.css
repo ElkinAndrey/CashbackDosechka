@@ -6,11 +6,6 @@ body,
   height: 100%;
 }
 
-/* Цвет линии список получает из токена: он передан на самом списке через custom property */
-.board > li + li {
-  border-top: var(--board-divider);
-}
-
 /* Ссылка растянута на высоту шапки: вся полоса эмблемы нажимается */
 .brand {
   display: inline-flex;

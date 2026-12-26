@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type ReactNode } from "react";
-import { Form, Input, Modal } from "antd";
+import { Form, Input, Modal, Space, type ModalProps } from "antd";
+import { DeleteButton } from "@/components/DeleteButton";
 import type { RefItem } from "@/types";
 
 const MAX_NAME_LENGTH = 50;
@@ -14,6 +15,9 @@ interface RefFormProps {
   names: string[];
   onCancel: () => void;
   onSubmit: (item: RefItem) => void;
+  /** Удаление существующего элемента; у нового его нет. */
+  onDelete?: () => void;
+  deleting?: boolean;
   /** Дополнительные поля формы. */
   children?: ReactNode;
 }
@@ -27,6 +31,8 @@ export function RefForm({
   names,
   onCancel,
   onSubmit,
+  onDelete,
+  deleting = false,
   children,
 }: RefFormProps) {
   const [form] = Form.useForm<RefItem>();
@@ -52,6 +58,23 @@ export function RefForm({
     return isTaken ? Promise.reject(new Error("Такое название уже есть")) : Promise.resolve();
   };
 
+  const footer: ModalProps["footer"] = (_, { CancelBtn, OkBtn }) => (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      {initialName && onDelete ? (
+        <DeleteButton
+          confirmTitle={`Удалить «${initialName}»?`}
+          loading={deleting}
+          text
+          onConfirm={onDelete}
+        />
+      ) : null}
+      <Space size="small">
+        <CancelBtn />
+        <OkBtn />
+      </Space>
+    </div>
+  );
+
   const handleFinish = (values: RefItem) => {
     onSubmit({ ...values, name: values.name.trim() });
   };
@@ -66,6 +89,7 @@ export function RefForm({
       okButtonProps={{ htmlType: "submit" }}
       confirmLoading={saving}
       destroyOnHidden
+      footer={footer}
       // Форма оборачивает всё окно, чтобы кнопка ОК отправляла её как обычный submit
       modalRender={(dom) => (
         <Form

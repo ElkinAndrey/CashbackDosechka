@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Form, InputNumber, Modal, Select } from "antd";
+import { Form, InputNumber, Modal, Select, Space } from "antd";
+import { DeleteButton } from "@/components/DeleteButton";
 import type { Cashback } from "@/types";
 
 export interface CashbackFormValues {
@@ -16,6 +17,10 @@ interface CashbackFormProps {
   categories: string[];
   onCancel: () => void;
   onSubmit: (values: CashbackFormValues) => void;
+  /** Удаление существующего кешбека; у нового его нет. */
+  onDelete?: () => void;
+  deleting?: boolean;
+  deleteDescription?: string;
 }
 
 export function CashbackForm({
@@ -26,6 +31,9 @@ export function CashbackForm({
   categories,
   onCancel,
   onSubmit,
+  onDelete,
+  deleting = false,
+  deleteDescription,
 }: CashbackFormProps) {
   const [form] = Form.useForm<CashbackFormValues>();
 
@@ -52,6 +60,23 @@ export function CashbackForm({
       okButtonProps={{ htmlType: "submit" }}
       confirmLoading={saving}
       destroyOnHidden
+      footer={(_, { CancelBtn, OkBtn }) => (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          {onDelete ? (
+            <DeleteButton
+              confirmTitle="Удалить кешбек?"
+              confirmDescription={deleteDescription}
+              loading={deleting}
+              text
+              onConfirm={onDelete}
+            />
+          ) : null}
+          <Space size="small">
+            <CancelBtn />
+            <OkBtn />
+          </Space>
+        </div>
+      )}
       // Форма оборачивает всё окно, чтобы его кнопка «Сохранить» отправляла её как обычный submit
       modalRender={(dom) => (
         <Form

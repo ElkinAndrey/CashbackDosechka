@@ -24,7 +24,7 @@ export function BankLogo({ name, logo, size, children }: BankLogoProps) {
         height: boxSize,
         flexShrink: 0,
         borderRadius: token.borderRadiusLG,
-        background: token.colorFillTertiary,
+        background: logo ? undefined : token.colorFillTertiary,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -46,6 +46,7 @@ export function BankLogo({ name, logo, size, children }: BankLogoProps) {
   );
 }
 
+/** Картинка без полей и рамки: заполняет место под срез, углы скруглены. */
 function LogoImg({ src, alt }: { src: string; alt: string }) {
   const { token } = theme.useToken();
 
@@ -57,9 +58,9 @@ function LogoImg({ src, alt }: { src: string; alt: string }) {
       style={{
         width: "100%",
         height: "100%",
-        boxSizing: "border-box",
-        padding: token.paddingXXS,
-        objectFit: "contain",
+        display: "block",
+        borderRadius: token.borderRadiusLG,
+        objectFit: "cover",
       }}
     />
   );

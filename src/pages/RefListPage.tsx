@@ -3,11 +3,10 @@ import { App as AntApp, Button, Typography, theme } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { useFetcher } from "react-router";
 import { AddButton } from "@/components/AddButton";
-import { Board, BoardRow } from "@/components/Board";
+import { Board, BoardCard } from "@/components/Board";
 import { EmptyState } from "@/components/EmptyState";
 import { PageContent, PageHeader } from "@/components/PageHeader";
 import { RefForm } from "@/components/RefForm";
-import { RowActions } from "@/components/RowActions";
 import { toFormData } from "@/lib/formData";
 import type { MutationResult, RefItem } from "@/types";
 
@@ -36,14 +35,21 @@ interface RefRowProps {
   leading?: ReactNode;
   deleting: boolean;
   onEdit: (item: RefItem) => void;
-  onDelete: (name: string) => void;
 }
 
-function RefRow({ item, leading, deleting, onEdit, onDelete }: RefRowProps) {
+function RefRow({ item, leading, deleting, onEdit }: RefRowProps) {
   const { token } = theme.useToken();
 
   return (
-    <BoardRow columns="auto minmax(0, 1fr) auto" areas='"leading title actions"' dimmed={deleting}>
+    <BoardCard
+      columns="auto minmax(0, 1fr)"
+      areas='"leading title"'
+      label={`Изменить «${item.name}»`}
+      dimmed={deleting}
+      onClick={() => {
+        onEdit(item);
+      }}
+    >
       <div style={{ gridArea: "leading" }}>{leading}</div>
       <Typography.Text
         strong
@@ -52,17 +58,7 @@ function RefRow({ item, leading, deleting, onEdit, onDelete }: RefRowProps) {
       >
         {item.name}
       </Typography.Text>
-      <RowActions
-        confirmTitle={`Удалить «${item.name}»?`}
-        deleting={deleting}
-        onEdit={() => {
-          onEdit(item);
-        }}
-        onDelete={() => {
-          onDelete(item.name);
-        }}
-      />
-    </BoardRow>
+    </BoardCard>
   );
 }
 
@@ -81,11 +77,14 @@ export function RefListPage({ items, texts, renderLeading, children }: RefListPa
   }, [saveFetcher.data, message]);
 
   useEffect(() => {
-    if (deleteFetcher.data) void message.success("Удалено");
+    if (!deleteFetcher.data) return;
+    setDraft(undefined);
+    void message.success("Удалено");
   }, [deleteFetcher.data, message]);
 
   const deletingName = deleteFetcher.state !== "idle" ? deleteFetcher.formData?.get("name") : null;
 
+  const editingName = draft?.item?.name;
   const deleteItem = (name: string) => {
     void deleteFetcher.submit(toFormData({ intent: "delete", name }), { method: "post" });
   };
@@ -115,7 +114,6 @@ export function RefListPage({ items, texts, renderLeading, children }: RefListPa
                 onEdit={(current) => {
                   setDraft({ item: current });
                 }}
-                onDelete={deleteItem}
               />
             ))}
           </Board>
@@ -158,6 +156,14 @@ export function RefListPage({ items, texts, renderLeading, children }: RefListPa
           // Кодирование по умолчанию превращает FormData в URLSearchParams и теряет файлы
           void saveFetcher.submit(formData, { method: "post", encType: "multipart/form-data" });
         }}
+        onDelete={
+          editingName
+            ? () => {
+                deleteItem(editingName);
+              }
+            : undefined
+        }
+        deleting={deleteFetcher.state !== "idle"}
       >
         {children}
       </RefForm>
