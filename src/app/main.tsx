@@ -23,3 +23,10 @@ createRoot(rootElement).render(
     </ConfigProvider>
   </Provider>,
 );
+
+// Через file:// service worker не зарегистрировать, а в dev он подменял бы страницу сохранённой копией
+if (import.meta.env.PROD && window.location.protocol.startsWith("http")) {
+  window.navigator.serviceWorker
+    .register("./sw.js", { updateViaCache: "none" })
+    .catch(console.error);
+}
