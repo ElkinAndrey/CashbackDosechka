@@ -14,11 +14,11 @@ import { bottomNavItem, px } from "../../shared/config";
 import styles from "./AppLayout.module.css";
 
 const NAV_ITEMS = [
+  { key: "/help", label: "Справка", icon: <QuestionCircleOutlined /> },
+  { key: "/categories", label: "Категории", icon: <AppstoreOutlined /> },
   { key: "/", label: "Кешбеки", icon: <WalletOutlined /> },
   { key: "/banks", label: "Банки", icon: <BankOutlined /> },
-  { key: "/categories", label: "Категории", icon: <AppstoreOutlined /> },
   { key: "/settings", label: "Настройки", icon: <SettingOutlined /> },
-  { key: "/help", label: "Справка", icon: <QuestionCircleOutlined /> },
 ];
 
 const SIDE_NAV_ITEMS: MenuProps["items"] = NAV_ITEMS.map(({ key, label, icon }) => ({
