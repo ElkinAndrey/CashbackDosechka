@@ -63,6 +63,14 @@ yarn build
 
 Рядом с `index.html` должны лежать `sw.js`, `manifest.webmanifest` и `icons/`: по ним приложение устанавливается на телефон как PWA и открывается без интернета после первого открытия. При наличии интернета service worker каждый раз берёт из сети свежую версию. Для установки нужен `https://` (или `localhost`) — сборку в `dist/` отдаёт `yarn preview`.
 
+## Публикация сборки
+
+```sh
+yarn deploy
+```
+
+Команда собирает проект и отправляет содержимое `dist/` в отдельный репозиторий [CashbackDosechkaBuild](https://github.com/ElkinAndrey/CashbackDosechkaBuild), откуда он открывается по адресу https://elkinandrey.github.io/CashbackDosechkaBuild/. Нужен чистый рабочий каталог: каждая сборка соответствует коммиту в этом репозитории.
+
 ## Команды
 
 | Команда          | Что делает                            |
@@ -70,6 +78,7 @@ yarn build
 | `yarn dev`       | dev-сервер на http://localhost:3000   |
 | `yarn build`     | проверка типов и сборка в `dist/`     |
 | `yarn preview`   | локальный просмотр собранного `dist/` |
+| `yarn deploy`    | сборка и публикация на GitHub Pages   |
 | `yarn typecheck` | проверка типов (`tsc -b`)             |
 | `yarn lint`      | ESLint вместе с правилами Prettier    |
 | `yarn format`    | Prettier по всему проекту             |

@@ -2,6 +2,7 @@ node_modules
 dist
 coverage
 yarn.lock
+build-repo
 
 # Ворк-деревья параллельных сессий и файлы playwright-cli
 .claude/worktrees
