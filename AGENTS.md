@@ -31,7 +31,7 @@ yarn build # tsc -b и сборка в dist/
 ```
 src/
   app/ # запуск приложения: main.tsx (провайдеры), router.ts, state/ (хранилище), layouts/, styles/
-  pages/ # слайс на раздел: cashbacks, refs (Банки и Категории), settings, welcome, not-found
+  pages/ # слайс на раздел: cashbacks, refs (Банки и Категории), settings, help (справка), welcome, not-found
   entities/cashbacks/ # кешбеки, банки, категории и первый запуск: model/ (thunks, слайс, селекторы), api/ (база)
   shared/ # ui/ (шапка, карточки, формы, значки банков), lib/ (useViewport, formData), config/ (тема)
 ```

@@ -1,0 +1,25 @@
+.section {
+  padding: var(--ant-padding);
+  background: var(--ant-color-bg-container);
+  border: var(--ant-line-width) solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius-lg);
+}
+
+.title {
+  margin-top: 0;
+  margin-bottom: var(--ant-margin-sm);
+}
+
+.body {
+  display: grid;
+  gap: var(--ant-margin-sm);
+}
+
+.paragraph,
+.list {
+  margin: 0;
+}
+
+.list {
+  padding-inline-start: 1.5em;
+}

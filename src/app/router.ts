@@ -11,6 +11,7 @@ import { RouteErrorBoundary } from "./layouts/RouteErrorBoundary";
 import { BanksPage } from "@/pages/refs";
 import { CategoriesPage } from "@/pages/refs";
 import { CashbackListPage } from "@/pages/cashbacks";
+import { HelpPage } from "@/pages/help";
 import { NotFoundPage } from "@/pages/not-found";
 import { SettingsPage } from "@/pages/settings";
 import { WelcomePage } from "@/pages/welcome";
@@ -139,6 +140,7 @@ export const router = createHashRouter([
             action: refAction("categories"),
           },
           { path: "/settings", Component: SettingsPage, action: settingsAction },
+          { path: "/help", Component: HelpPage },
           {
             path: "*",
             Component: NotFoundPage,
