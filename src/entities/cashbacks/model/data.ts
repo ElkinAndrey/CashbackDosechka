@@ -87,16 +87,23 @@ export const useAppSelector = useSelector.withTypes<{ data: DataState }>();
 
 const selectData = (state: { data: DataState }) => state.data;
 
-/** Кешбеки по убыванию процента. */
+/** Кешбеки по возрастанию процента: от меньшего к большему. */
 export const selectSortedCashbacks = createSelector([selectData], ({ cashbacks }) =>
-  cashbacks.ids.map((id) => cashbacks.entities[id]).sort((a, b) => b.percent - a.percent),
+  cashbacks.ids.map((id) => cashbacks.entities[id]).sort((a, b) => a.percent - b.percent),
 );
 
-export const selectBankNames = createSelector([selectData], (data) => data.banks.ids);
-export const selectCategoryNames = createSelector([selectData], (data) => data.categories.ids);
+const byName = (a: string, b: string) => a.localeCompare(b, "ru");
+
+export const selectBankNames = createSelector([selectData], (data) =>
+  [...data.banks.ids].sort(byName),
+);
+
+export const selectCategoryNames = createSelector([selectData], (data) =>
+  [...data.categories.ids].sort(byName),
+);
 
 const toItems = (state: EntityState<RefItem, string>): RefItem[] =>
-  state.ids.map((id) => state.entities[id]);
+  state.ids.map((id) => state.entities[id]).sort((a, b) => byName(a.name, b.name));
 
 export const selectBanks = createSelector([selectData], (data) => toItems(data.banks));
 export const selectCategories = createSelector([selectData], (data) => toItems(data.categories));
