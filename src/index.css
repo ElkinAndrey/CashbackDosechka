@@ -6,6 +6,15 @@ body,
   height: 100%;
 }
 
+/* Страница прокручивается, но ползунок скролла не показывается */
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
 /* Ссылка растянута на высоту шапки: вся полоса эмблемы нажимается */
 .brand {
   display: inline-flex;

@@ -50,9 +50,14 @@
   max-height: calc(100vh - var(--side-top));
   margin-top: var(--ant-padding);
   overflow: auto;
+  scrollbar-width: none;
   background: var(--ant-color-bg-container);
   border-inline-start: none;
   border-radius: var(--ant-border-radius-lg);
+}
+
+.side::-webkit-scrollbar {
+  display: none;
 }
 
 .sideMenu {
