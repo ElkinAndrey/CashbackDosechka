@@ -87,9 +87,13 @@ export const useAppSelector = useSelector.withTypes<{ data: DataState }>();
 
 const selectData = (state: { data: DataState }) => state.data;
 
-/** Кешбеки по возрастанию процента: от меньшего к большему. */
+/** Кешбеки по возрастанию процента, при равном проценте — по банку, затем по категории. */
 export const selectSortedCashbacks = createSelector([selectData], ({ cashbacks }) =>
-  cashbacks.ids.map((id) => cashbacks.entities[id]).sort((a, b) => a.percent - b.percent),
+  cashbacks.ids
+    .map((id) => cashbacks.entities[id])
+    .sort(
+      (a, b) => a.percent - b.percent || byName(a.bank, b.bank) || byName(a.category, b.category),
+    ),
 );
 
 const byName = (a: string, b: string) => a.localeCompare(b, "ru");
