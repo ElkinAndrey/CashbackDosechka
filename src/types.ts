@@ -34,20 +34,6 @@ export interface RefItem {
   iconOff?: boolean;
 }
 
-/** Данные страницы кешбеков, которые отдаёт её loader. */
-export interface CashbackListData {
-  cashbacks: Cashback[];
-  banks: RefItem[];
-  categoryNames: string[];
-}
-
-/** Данные страниц банков и категорий, которые отдаёт их loader. */
-export interface RefListData {
-  items: RefItem[];
-  /** Число кешбеков у каждого банка или категории. */
-  usage: Record<string, number>;
-}
-
 /** Наличие результата — сигнал странице, что action завершился успешно. */
 export interface MutationResult {
   created?: boolean;

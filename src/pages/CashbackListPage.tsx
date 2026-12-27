@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { App as AntApp, Button, Typography } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
-import { useFetcher, useLoaderData } from "react-router";
+import { useFetcher } from "react-router";
 import { AddButton } from "@/components/AddButton";
 import { BankLogo } from "@/components/BankLogo";
 import { Board, BoardCard } from "@/components/Board";
@@ -9,7 +9,13 @@ import { CashbackForm, type CashbackFormValues } from "@/components/CashbackForm
 import { EmptyState } from "@/components/EmptyState";
 import { PageContent, PageHeader } from "@/components/PageHeader";
 import { toFormData } from "@/lib/formData";
-import type { Cashback, CashbackListData, MutationResult, RefItem } from "@/types";
+import {
+  selectBankNames,
+  selectCategoryNames,
+  selectSortedCashbacks,
+  useAppSelector,
+} from "@/store/store";
+import type { Cashback, MutationResult, RefItem } from "@/types";
 import styles from "./CashbackListPage.module.css";
 
 /** `null` вместо записи — форма нового кешбека; `undefined` — форма закрыта. */
@@ -45,13 +51,13 @@ function CashbackRow({ cashback, bank, deleting, onEdit }: CashbackRowProps) {
 
 export function CashbackListPage() {
   const { message } = AntApp.useApp();
-  const { cashbacks, banks, categoryNames } = useLoaderData<CashbackListData>();
-  const bankNames = useMemo(() => banks.map((bank) => bank.name), [banks]);
+  const cashbacks = useAppSelector(selectSortedCashbacks);
+  const bankLogos = useAppSelector((state) => state.data.banks.entities);
+  const bankNames = useAppSelector(selectBankNames);
+  const categoryNames = useAppSelector(selectCategoryNames);
   const saveFetcher = useFetcher<MutationResult>();
   const deleteFetcher = useFetcher<MutationResult>();
   const [draft, setDraft] = useState<Draft>();
-
-  const sorted = useMemo(() => [...cashbacks].sort((a, b) => b.percent - a.percent), [cashbacks]);
 
   useEffect(() => {
     if (!saveFetcher.data) return;
@@ -86,13 +92,13 @@ export function CashbackListPage() {
         }
       />
       <PageContent>
-        {sorted.length > 0 ? (
+        {cashbacks.length > 0 ? (
           <Board>
-            {sorted.map((cashback) => (
+            {cashbacks.map((cashback) => (
               <CashbackRow
                 key={cashback.id}
                 cashback={cashback}
-                bank={banks.find((bank) => bank.name === cashback.bank)}
+                bank={bankLogos[cashback.bank]}
                 deleting={deletingId === cashback.id}
                 onEdit={(item) => {
                   setDraft({ cashback: item });

@@ -90,16 +90,23 @@ export async function saveRef(store: RefStore, item: RefItem): Promise<void> {
   await db.put(store, item);
 }
 
-export async function renameRef(store: RefStore, oldName: string, newName: string): Promise<void> {
+/** Возвращает переименованный элемент. */
+export async function renameRef(
+  store: RefStore,
+  oldName: string,
+  newName: string,
+): Promise<RefItem> {
   const db = await getDb();
-  await db.put(store, { ...(await db.get(store, oldName)), name: newName });
+  const item = { ...(await db.get(store, oldName)), name: newName };
+  await db.put(store, item);
   await db.delete(store, oldName);
   const field = store === "banks" ? "bank" : "category";
-  for (const item of await db.getAll("cashbacks")) {
-    if (item[field] === oldName) {
-      await db.put("cashbacks", { ...item, [field]: newName });
+  for (const cashback of await db.getAll("cashbacks")) {
+    if (cashback[field] === oldName) {
+      await db.put("cashbacks", { ...cashback, [field]: newName });
     }
   }
+  return item;
 }
 
 export async function removeRef(store: RefStore, name: string): Promise<void> {
@@ -112,24 +119,34 @@ export async function isOnboarded(): Promise<boolean> {
   return (await db.get("flags", ONBOARDED))?.value === true;
 }
 
-/** Завершает первый запуск: запоминает выбор и по желанию заполняет данные для примера. */
-export async function completeOnboarding(withSample: boolean): Promise<void> {
+interface OnboardingData {
+  banks: RefItem[];
+  categories: RefItem[];
+  cashbacks: Cashback[];
+}
+
+/** Завершает первый запуск: запоминает выбор и по желанию заполняет данные для примера. Отдаёт записанное. */
+export async function completeOnboarding(withSample: boolean): Promise<OnboardingData> {
   const db = await getDb();
   const tx = db.transaction(["banks", "categories", "cashbacks", "flags"], "readwrite");
+  const cashbacks = SAMPLE_CASHBACKS.map((cashback) => ({ ...cashback, id: crypto.randomUUID() }));
+  const data: OnboardingData = withSample
+    ? {
+        banks: SAMPLE_BANKS.map((name) => ({ name })),
+        categories: SAMPLE_CATEGORIES.map((name) => ({ name })),
+        cashbacks,
+      }
+    : { banks: [], categories: [], cashbacks: [] };
   if (withSample) {
-    const banks = tx.objectStore("banks");
-    const categories = tx.objectStore("categories");
-    const cashbacks = tx.objectStore("cashbacks");
     await Promise.all([
-      ...SAMPLE_BANKS.map((name) => banks.put({ name })),
-      ...SAMPLE_CATEGORIES.map((name) => categories.put({ name })),
-      ...SAMPLE_CASHBACKS.map((cashback) =>
-        cashbacks.put({ ...cashback, id: crypto.randomUUID() }),
-      ),
+      ...data.banks.map((bank) => tx.objectStore("banks").put(bank)),
+      ...data.categories.map((category) => tx.objectStore("categories").put(category)),
+      ...cashbacks.map((cashback) => tx.objectStore("cashbacks").put(cashback)),
     ]);
   }
   await tx.objectStore("flags").put({ key: ONBOARDED, value: true });
   await tx.done;
+  return data;
 }
 
 /** Удаляет базу целиком: следующее обращение создаёт её заново, и снова показывается экран первого запуска. */
