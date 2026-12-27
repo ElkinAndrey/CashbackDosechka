@@ -23,6 +23,9 @@ yarn-error.log*
 # agent sessions
 .claude/worktrees
 
+# husky: служебная обвязка хуков, создаётся при установке
+.husky/_
+
 # editor
 .vscode/*
 !.vscode/extensions.json

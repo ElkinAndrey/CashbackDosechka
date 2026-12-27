@@ -1,7 +1,7 @@
 {
   "name": "cashback-dosechka",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.1",
   "type": "module",
   "packageManager": "yarn@1.22.22",
   "scripts": {
@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "deploy": "yarn build && node scripts/deploy.mjs",
     "preview": "vite preview",
+    "prepare": "husky",
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -39,6 +40,7 @@
     "eslint-plugin-react-hooks": "^6.0.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^16.0.0",
+    "husky": "^9.1.7",
     "prettier": "^3.5.0",
     "typescript": "^5.8.0",
     "typescript-eslint": "^8.0.0",

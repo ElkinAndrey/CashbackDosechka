@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Typography } from "antd";
+import { appVersion } from "@/shared/config";
 import { Board, PageContent, PageHeader } from "@/shared/ui";
 import styles from "./HelpPage.module.css";
 
@@ -138,6 +139,9 @@ export function HelpPage() {
               <div className={styles.body}>{content}</div>
             </li>
           ))}
+          <li className={styles.version}>
+            <Typography.Text type="secondary">Версия приложения: {appVersion}</Typography.Text>
+          </li>
         </Board>
       </PageContent>
     </>
