@@ -87,6 +87,7 @@ export function RefForm({
     <Modal
       title={title}
       open={open}
+      centered
       onCancel={onCancel}
       okText={initial ? "Сохранить" : "Добавить"}
       cancelText="Отмена"

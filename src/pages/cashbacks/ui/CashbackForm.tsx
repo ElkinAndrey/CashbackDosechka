@@ -54,6 +54,7 @@ export function CashbackForm({
     <Modal
       title={initial ? "Изменить кешбек" : "Новый кешбек"}
       open={open}
+      centered
       onCancel={onCancel}
       okText="Сохранить"
       cancelText="Отмена"
