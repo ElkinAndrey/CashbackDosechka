@@ -9,7 +9,7 @@ import { CashbackForm, type CashbackFormValues } from "@/components/CashbackForm
 import { EmptyState } from "@/components/EmptyState";
 import { PageContent, PageHeader } from "@/components/PageHeader";
 import { toFormData } from "@/lib/formData";
-import type { Cashback, CashbackListData, MutationResult } from "@/types";
+import type { Cashback, CashbackListData, MutationResult, RefItem } from "@/types";
 import styles from "./CashbackListPage.module.css";
 
 /** `null` вместо записи — форма нового кешбека; `undefined` — форма закрыта. */
@@ -17,12 +17,12 @@ type Draft = { cashback: Cashback | null } | undefined;
 
 interface CashbackRowProps {
   cashback: Cashback;
-  logo?: Blob;
+  bank?: RefItem;
   deleting: boolean;
   onEdit: (cashback: Cashback) => void;
 }
 
-function CashbackRow({ cashback, logo, deleting, onEdit }: CashbackRowProps) {
+function CashbackRow({ cashback, bank, deleting, onEdit }: CashbackRowProps) {
   return (
     <BoardCard
       columns="auto minmax(0, 1fr)"
@@ -34,7 +34,7 @@ function CashbackRow({ cashback, logo, deleting, onEdit }: CashbackRowProps) {
       }}
     >
       <div className={styles.logo}>
-        <BankLogo name={cashback.bank} logo={logo} />
+        <BankLogo name={cashback.bank} logo={bank?.logo} iconOff={bank?.iconOff} />
       </div>
       <Typography.Text className={styles.figure}>
         {cashback.percent}% {cashback.category}
@@ -45,7 +45,8 @@ function CashbackRow({ cashback, logo, deleting, onEdit }: CashbackRowProps) {
 
 export function CashbackListPage() {
   const { message } = AntApp.useApp();
-  const { cashbacks, bankNames, categoryNames, bankLogos } = useLoaderData<CashbackListData>();
+  const { cashbacks, banks, categoryNames } = useLoaderData<CashbackListData>();
+  const bankNames = useMemo(() => banks.map((bank) => bank.name), [banks]);
   const saveFetcher = useFetcher<MutationResult>();
   const deleteFetcher = useFetcher<MutationResult>();
   const [draft, setDraft] = useState<Draft>();
@@ -91,7 +92,7 @@ export function CashbackListPage() {
               <CashbackRow
                 key={cashback.id}
                 cashback={cashback}
-                logo={bankLogos[cashback.bank]}
+                bank={banks.find((bank) => bank.name === cashback.bank)}
                 deleting={deletingId === cashback.id}
                 onEdit={(item) => {
                   setDraft({ cashback: item });

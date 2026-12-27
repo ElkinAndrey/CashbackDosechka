@@ -20,7 +20,10 @@ export interface RefTexts {
 
 interface RefListPageProps {
   items: RefItem[];
+  usage: Record<string, number>;
   texts: RefTexts;
+  /** Объяснение, почему элемент с кешбеками нельзя удалить. */
+  inUseText: (name: string) => string;
   /** Начало строки списка, например логотип. */
   renderLeading?: (item: RefItem) => ReactNode;
   /** Дополнительные поля формы. */
@@ -62,7 +65,14 @@ function RefRow({ item, leading, deleting, onEdit }: RefRowProps) {
   );
 }
 
-export function RefListPage({ items, texts, renderLeading, children }: RefListPageProps) {
+export function RefListPage({
+  items,
+  usage,
+  texts,
+  inUseText,
+  renderLeading,
+  children,
+}: RefListPageProps) {
   const { message } = AntApp.useApp();
   const saveFetcher = useFetcher<MutationResult>();
   const deleteFetcher = useFetcher<MutationResult>();
@@ -165,6 +175,7 @@ export function RefListPage({ items, texts, renderLeading, children }: RefListPa
             : undefined
         }
         deleting={deleteFetcher.state !== "idle"}
+        deleteBlockReason={editingName && usage[editingName] ? inUseText(editingName) : undefined}
       >
         {children}
       </RefForm>

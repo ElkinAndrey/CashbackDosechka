@@ -9,6 +9,7 @@ interface DeleteButtonProps {
   size?: ButtonProps["size"];
   /** Скрыть значок и показывать подпись «Удалить», например в подвале окна. */
   text?: boolean;
+  disabled?: boolean;
   onConfirm: () => void;
 }
 
@@ -18,6 +19,7 @@ export function DeleteButton({
   loading,
   size = "small",
   text = false,
+  disabled = false,
   onConfirm,
 }: DeleteButtonProps) {
   const [confirming, setConfirming] = useState(false);
@@ -30,6 +32,7 @@ export function DeleteButton({
       danger
       icon={text ? undefined : <DeleteOutlined />}
       aria-label={text ? undefined : "Удалить"}
+      disabled={disabled}
     >
       {text ? "Удалить" : undefined}
     </Button>

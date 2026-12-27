@@ -1,7 +1,7 @@
 import { useLoaderData } from "react-router";
 import { CategoryTile } from "@/components/CategoryTile";
 import { RefListPage, type RefTexts } from "@/pages/RefListPage";
-import type { RefItem } from "@/types";
+import type { RefListData } from "@/types";
 
 const TEXTS: RefTexts = {
   title: "Категории",
@@ -12,11 +12,11 @@ const TEXTS: RefTexts = {
 };
 
 export function CategoriesPage() {
-  const items = useLoaderData<RefItem[]>();
   return (
     <RefListPage
-      items={items}
+      {...useLoaderData<RefListData>()}
       texts={TEXTS}
+      inUseText={(name) => `В категории «${name}» есть кешбеки. Сначала удалите их`}
       renderLeading={(item) => <CategoryTile name={item.name} />}
     />
   );

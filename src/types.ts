@@ -37,9 +37,15 @@ export interface RefItem {
 /** Данные страницы кешбеков, которые отдаёт её loader. */
 export interface CashbackListData {
   cashbacks: Cashback[];
-  bankNames: string[];
+  banks: RefItem[];
   categoryNames: string[];
-  bankLogos: Record<string, Blob | undefined>;
+}
+
+/** Данные страниц банков и категорий, которые отдаёт их loader. */
+export interface RefListData {
+  items: RefItem[];
+  /** Число кешбеков у каждого банка или категории. */
+  usage: Record<string, number>;
 }
 
 /** Наличие результата — сигнал странице, что action завершился успешно. */

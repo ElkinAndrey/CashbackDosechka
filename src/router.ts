@@ -26,7 +26,7 @@ import { CashbackListPage } from "@/pages/CashbackListPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { WelcomePage } from "@/pages/WelcomePage";
-import type { CashbackListData, MutationResult, RefItem, RefStore } from "@/types";
+import type { CashbackListData, MutationResult, RefItem, RefListData, RefStore } from "@/types";
 
 async function cashbackListLoader(): Promise<CashbackListData> {
   const [cashbacks, banks, categories] = await Promise.all([
@@ -36,9 +36,8 @@ async function cashbackListLoader(): Promise<CashbackListData> {
   ]);
   return {
     cashbacks,
-    bankNames: banks.map((bank) => bank.name),
+    banks,
     categoryNames: categories.map((category) => category.name),
-    bankLogos: Object.fromEntries(banks.map((bank) => [bank.name, bank.logo])),
   };
 }
 
@@ -63,7 +62,15 @@ async function cashbackAction({ request }: ActionFunctionArgs): Promise<Mutation
   return {};
 }
 
-const refLoader = (store: RefStore) => (): Promise<RefItem[]> => loadRefs(store);
+const refLoader = (store: RefStore) => async (): Promise<RefListData> => {
+  const [items, cashbacks] = await Promise.all([loadRefs(store), loadCashbacks()]);
+  const field = store === "banks" ? "bank" : "category";
+  const usage: RefListData["usage"] = {};
+  for (const { [field]: name } of cashbacks) {
+    usage[name] = (usage[name] ?? 0) + 1;
+  }
+  return { items, usage };
+};
 
 const refAction =
   (store: RefStore) =>

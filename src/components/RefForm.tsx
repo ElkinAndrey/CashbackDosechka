@@ -1,5 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from "react";
-import { Form, Input, Modal, Space, type ModalProps } from "antd";
+import { Alert, Form, Input, Modal, Space, type ModalProps } from "antd";
 import { DeleteButton } from "@/components/DeleteButton";
 import type { RefItem } from "@/types";
 
@@ -18,6 +18,8 @@ interface RefFormProps {
   /** Удаление существующего элемента; у нового его нет. */
   onDelete?: () => void;
   deleting?: boolean;
+  /** Объяснение, почему элемент нельзя удалить; выключает кнопку удаления. */
+  deleteBlockReason?: string;
   /** Дополнительные поля формы. */
   children?: ReactNode;
 }
@@ -33,6 +35,7 @@ export function RefForm({
   onSubmit,
   onDelete,
   deleting = false,
+  deleteBlockReason,
   children,
 }: RefFormProps) {
   const [form] = Form.useForm<RefItem>();
@@ -65,6 +68,7 @@ export function RefForm({
           confirmTitle={`Удалить «${initialName}»?`}
           loading={deleting}
           text
+          disabled={deleteBlockReason !== undefined}
           onConfirm={onDelete}
         />
       ) : null}
@@ -103,6 +107,9 @@ export function RefForm({
         </Form>
       )}
     >
+      {deleteBlockReason ? (
+        <Alert type="warning" showIcon title={deleteBlockReason} style={{ marginBottom: 16 }} />
+      ) : null}
       <Form.Item
         name="name"
         label="Название"

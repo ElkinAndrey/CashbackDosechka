@@ -4,7 +4,7 @@ import { BankLogo } from "@/components/BankLogo";
 import { LogoUpload } from "@/components/LogoUpload";
 import { RefListPage, type RefTexts } from "@/pages/RefListPage";
 import { defaultBankIcon } from "@/lib/bankIcons";
-import type { RefItem } from "@/types";
+import type { RefItem, RefListData } from "@/types";
 
 const TEXTS: RefTexts = {
   title: "Банки",
@@ -39,11 +39,11 @@ function LogoField() {
 }
 
 export function BanksPage() {
-  const items = useLoaderData<RefItem[]>();
   return (
     <RefListPage
-      items={items}
+      {...useLoaderData<RefListData>()}
       texts={TEXTS}
+      inUseText={(name) => `У банка «${name}» есть кешбеки. Сначала удалите их`}
       renderLeading={(item) => (
         <BankLogo name={item.name} logo={item.logo} iconOff={item.iconOff} />
       )}
