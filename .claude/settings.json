@@ -3,6 +3,8 @@
     "allow": [
       "Bash(yarn lint*)",
       "Bash(yarn format*)",
+      "Bash(yarn typecheck*)",
+      "Bash(yarn verify*)",
       "Bash(yarn build)",
       "Bash(yarn dev)",
       "Bash(git status*)",

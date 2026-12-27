@@ -8,7 +8,7 @@ import prettierPlugin from "eslint-plugin-prettier";
 
 export default tseslint.config(
   {
-    ignores: ["dist", "node_modules", "coverage"],
+    ignores: ["dist", "node_modules", "coverage", ".claude/worktrees", ".playwright-cli"],
   },
   {
     files: ["**/*.{ts,tsx}"],
